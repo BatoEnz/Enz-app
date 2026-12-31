@@ -3,7 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ENZ — Life RPG v0.5</title>
+  <meta name="theme-color" content="#0e1013" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ENZ" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1013'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23262c35' stroke-width='2'/%3E%3Ctext x='32' y='40' text-anchor='middle' fill='%23eef1f5' font-family='Inter,Arial,sans-serif' font-size='22' font-weight='700' letter-spacing='1'%3EENZ%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%230e1013'/%3E%3Crect x='10' y='10' width='160' height='160' rx='30' fill='none' stroke='%237da2c9' stroke-opacity='0.45' stroke-width='3'/%3E%3Ctext x='90' y='108' text-anchor='middle' fill='%23eef1f5' font-family='Inter,Arial,sans-serif' font-size='54' font-weight='700' letter-spacing='3'%3EENZ%3C/text%3E%3C/svg%3E" />
+  <title>ENZ — Life RPG v0.6</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -81,6 +87,13 @@
   </style>
 </head>
 <body class="min-h-screen flex justify-center bg-[#0a0c0e]">
+  <!-- Splash Screen при запуске -->
+  <div id="splash-screen" class="fixed inset-0 z-[70] bg-bg flex flex-col items-center justify-center px-6 text-center transition-opacity duration-300 cursor-pointer">
+    <div class="text-5xl font-bold tracking-[0.22em] text-textMain select-none">ENZ</div>
+    <p id="splash-quote" class="mt-4 max-w-xs text-xs text-textSec leading-relaxed"></p>
+    <span class="mt-8 text-[10px] uppercase tracking-widest text-textMuted">Нажми, чтобы войти</span>
+  </div>
+
   <div id="app" class="w-full max-w-md min-h-screen bg-bg relative flex flex-col border-x border-border/70">
     <!-- Верхний хедер -->
     <header id="header" class="sticky top-0 z-20 h-12 bg-bg/95 backdrop-blur-md border-b border-border px-4 flex items-center justify-between"></header>
@@ -137,23 +150,36 @@
       </div>
     </div>
 
-    <!-- Мастер первоначальной настройки (Onboarding Wizard) -->
+    <!-- Мастер первоначальной настройки -->
     <div id="wizard-root" class="hidden fixed inset-0 z-[55] flex items-center justify-center bg-bg/95 backdrop-blur-sm p-4">
       <div id="wizard-box" class="w-full max-w-md bg-card border border-border rounded-2xl max-h-[90vh] overflow-y-auto no-scrollbar p-5 space-y-4"></div>
     </div>
 
-    <!-- Toast уведомление -->
-    <div id="toast" class="pointer-events-none fixed top-14 left-1/2 -translate-x-1/2 z-[65] max-w-sm px-4 py-2 rounded-xl bg-elevated border border-accent/40 text-xs text-textMain opacity-0 transition-opacity duration-200 shadow-lg"></div>
+    <!-- Toast уведомление с поддержкой Undo -->
+    <div id="toast" class="fixed top-14 left-1/2 -translate-x-1/2 z-[65] max-w-sm w-[calc(100%-2rem)] px-3.5 py-2 rounded-xl bg-elevated border border-accent/40 text-xs text-textMain opacity-0 pointer-events-none transition-opacity duration-200 shadow-lg flex items-center justify-between gap-2"></div>
   </div>
 
   <script>
     (function () {
       'use strict';
 
-      // =========================================================================
-      // КОНСТАНТЫ И СПРАВОЧНИКИ
-      // =========================================================================
       const STORAGE_KEY = 'enz_rpg_v5';
+
+      const SPLASH_QUOTES = [
+        'Дисциплина сильнее настроения, когда день идёт не по плану.',
+        'Малый шаг сегодня лучше идеального плана, отложенного на завтра.',
+        'Рост редко выглядит эффектно в моменте — он виден по дистанции.',
+        'Контролируй входные действия, а не шум вокруг.',
+        'Система удерживает курс, когда мотивация на нуле.'
+      ];
+
+      const AGE_GROUPS = [
+        { id: 'under_25', label: 'До 25', factor: 1.0 },
+        { id: '25_30', label: '25–30', factor: 1.08 },
+        { id: '30_35', label: '30–35', factor: 1.15 },
+        { id: '35_40', label: '35–40', factor: 1.22 },
+        { id: '40_plus', label: '40+', factor: 1.3 }
+      ];
 
       const DIRECTION_CATALOG = [
         { key: 'sport', name: 'Спорт', icon: 'sport', desc: 'Тренировки, ММА, зал, бег' },
@@ -164,15 +190,22 @@
         { key: 'finance', name: 'Финансы', icon: 'wallet', desc: 'Бюджет, резерв, цели' }
       ];
 
-      // Контекстные рекомендации строго под каждую ветку
+      const SUB_HINTS = {
+        health: 'Например: восстановление спины, сон или режим дня',
+        sport: 'Например: база/техника, выносливость или силовой блок',
+        finance: 'Например: подушка безопасности, бюджет или инвестиции',
+        learning: 'Например: теория, практика или разбор ошибок',
+        projects: 'Например: прототип, сборка или документация',
+        creative: 'Например: этюды, композиция или портфолио'
+      };
+
       const TASK_RECOMMENDATIONS = {
         health: [
           { title: 'Сон: отбой до 23:30', xp: 40, freq: 'daily', timesPerDay: 1 },
           { title: 'Приём витаминов', xp: 15, freq: 'daily', timesPerDay: 1 },
           { title: 'Водный баланс (1.5–2 л)', xp: 15, freq: 'daily', timesPerDay: 1 },
           { title: 'Мазь / обработка', xp: 15, freq: 'daily', timesPerDay: 2 },
-          { title: 'ЛФК / разминка для спины', xp: 40, freq: 'daily', timesPerDay: 1 },
-          { title: 'Приём лекарств по графику', xp: 15, freq: 'daily', timesPerDay: 1 }
+          { title: 'ЛФК / разминка для спины', xp: 40, freq: 'daily', timesPerDay: 1 }
         ],
         sport: [
           { title: 'Основная тренировка', xp: 60, freq: 'weekly', timesPerDay: 1 },
@@ -192,8 +225,7 @@
         ],
         creative: [
           { title: 'Практика / этюд (30 мин)', xp: 40, freq: 'daily', timesPerDay: 1 },
-          { title: 'Разминка / техника (15 мин)', xp: 15, freq: 'daily', timesPerDay: 1 },
-          { title: 'Большая сессия (60+ мин)', xp: 60, freq: 'weekly', timesPerDay: 1 }
+          { title: 'Разминка / техника (15 мин)', xp: 15, freq: 'daily', timesPerDay: 1 }
         ],
         finance: [
           { title: 'Учёт расходов за день', xp: 15, freq: 'daily', timesPerDay: 1 },
@@ -210,29 +242,26 @@
       };
 
       const ACHIEVEMENT_DEFS = [
-        { id: 'first_step', title: 'Первый шаг', desc: 'Первая запись в журнале', icon: 'foot' },
-        { id: 'streak_7', title: 'Ритм 7', desc: 'Стрик 7 дней подряд', icon: 'pulse' },
-        { id: 'streak_30', title: 'Устойчивость', desc: 'Стрик 30 дней подряд', icon: 'shield' },
-        { id: 'streak_100', title: 'Фундамент', desc: 'Стрик 100 дней', icon: 'layers' },
-        { id: 'first_sub', title: 'Структура', desc: 'Создано поднаправление', icon: 'branch' },
-        { id: 'proj_start', title: 'В работе', desc: 'Создан проект с %', icon: 'projects' },
-        { id: 'proj_50', title: 'Экватор', desc: 'Проект достиг 50%', icon: 'compass' },
-        { id: 'proj_100', title: 'Архив 100%', desc: 'Проект завершён', icon: 'flag' },
-        { id: 'proj_rollback', title: 'Честный откат', desc: 'Откат % без штрафа XP', icon: 'repeat' },
-        { id: 'custom_dir', title: 'Свой вектор', desc: 'Своё направление', icon: 'plus' },
-        { id: 'custom_task', title: 'Своя рутина', desc: 'Создана личная задача', icon: 'check' },
-        { id: 'lvl_5', title: 'Уровень 5', desc: 'Общий уровень 5+', icon: 'award' },
-        { id: 'lvl_10', title: 'Уровень 10', desc: 'Общий уровень 10+', icon: 'star' },
-        { id: 'chal_week', title: 'Вызов недели', desc: 'Закрыт вызов недели', icon: 'calendar' },
-        { id: 'chal_month', title: 'Вызов месяца', desc: 'Закрыт вызов месяца', icon: 'grid' },
-        { id: 'chal_year', title: 'Вектор года', desc: 'Закрыт вызов года', icon: 'circle' },
-        { id: 'balance_3', title: 'Баланс 3', desc: '3+ активных ветки', icon: 'bars' },
-        { id: 'backup_ok', title: 'Сохранность', desc: 'Экспорт JSON', icon: 'shield' }
+        { id: 'first_step', title: 'Первый шаг', desc: 'Первая запись в журнале.', req: 'Сделай любую отметку в ветке.', icon: 'foot' },
+        { id: 'streak_7', title: 'Ритм 7', desc: 'Неделя стабильной активности.', req: 'Серия 7 дней подряд.', icon: 'pulse' },
+        { id: 'streak_30', title: 'Устойчивость', desc: 'Месяц в рабочем ритме.', req: 'Серия 30 дней подряд.', icon: 'shield' },
+        { id: 'streak_100', title: 'Фундамент', desc: 'Долгая дистанция без срывов.', req: 'Серия 100 дней подряд.', icon: 'layers' },
+        { id: 'first_sub', title: 'Структура', desc: 'Разделение ветки на темы.', req: 'Создай хотя бы 1 поднаправление.', icon: 'branch' },
+        { id: 'proj_start', title: 'В работе', desc: 'Старт измеримого проекта.', req: 'Создай проект со шкалой %.', icon: 'projects' },
+        { id: 'proj_50', title: 'Экватор', desc: 'Половина пути пройдена.', req: 'Доведи проект до 50%.', icon: 'compass' },
+        { id: 'proj_100', title: 'Архив 100%', desc: 'Проект доведён до финала.', req: 'Заверши проект на 100%.', icon: 'flag' },
+        { id: 'proj_rollback', title: 'Честный откат', desc: 'Корректировка без самообмана.', req: 'Снизь % проекта без штрафа XP.', icon: 'repeat' },
+        { id: 'custom_dir', title: 'Свой вектор', desc: 'Нестандартная сфера жизни.', req: 'Добавь своё направление.', icon: 'plus' },
+        { id: 'custom_task', title: 'Своя рутина', desc: 'Личное правило под задачу.', req: 'Создай задачу в любой ветке.', icon: 'check' },
+        { id: 'lvl_5', title: 'Уровень 5', desc: 'Заметный суммарный опыт.', req: 'Достигни 5 общего уровня.', icon: 'award' },
+        { id: 'lvl_10', title: 'Уровень 10', desc: 'Зрелая система привычек.', req: 'Достигни 10 общего уровня.', icon: 'star' },
+        { id: 'chal_week', title: 'Вызов недели', desc: 'Недельный план закрыт.', req: 'Выполни вызов недели.', icon: 'calendar' },
+        { id: 'chal_month', title: 'Вызов месяца', desc: 'Месячный рывок засчитан.', req: 'Выполни вызов месяца.', icon: 'grid' },
+        { id: 'chal_year', title: 'Вектор года', desc: 'Годовая цель закрыта.', req: 'Выполни вызов года.', icon: 'circle' },
+        { id: 'balance_3', title: 'Баланс 3', desc: 'Несколько активных сфер.', req: 'Имей 3+ направления.', icon: 'bars' },
+        { id: 'backup_ok', title: 'Сохранность', desc: 'Резервная копия данных.', req: 'Сделай экспорт JSON.', icon: 'shield' }
       ];
 
-      // =========================================================================
-      // УТИЛИТЫ
-      // =========================================================================
       function xpForNextLevel(lvl) {
         return Math.round(100 * Math.pow(Math.max(1, lvl), 1.35));
       }
@@ -247,6 +276,18 @@
           needed = xpForNextLevel(level);
         }
         return { level, currentXp: xp, neededXp: needed, progress: Math.min(100, (xp / needed) * 100) };
+      }
+
+      function getAgeGroup(id) {
+        return AGE_GROUPS.find(g => g.id === id) || AGE_GROUPS[1];
+      }
+
+      function getXpMultiplier(branch) {
+        const p = state.profile || {};
+        const group = getAgeGroup(p.ageGroup);
+        const isPhysical = branch && (branch.key === 'sport' || branch.key === 'health');
+        if (isPhysical) return group.factor;
+        return p.applyAgeToAllBranches ? group.factor : 1.0;
       }
 
       function totalXpAll() {
@@ -288,7 +329,6 @@
           .replace(/"/g, '&quot;');
       }
 
-      // Чистый, минималистичный геометрический логотип ENZ (~20px)
       function enzLogoSvg() {
         return (
           '<svg width="64" height="20" viewBox="0 0 64 20" fill="none" xmlns="http://www.w3.org/2000/svg" class="block shrink-0" aria-label="ENZ">' +
@@ -334,16 +374,13 @@
         return '<svg class="' + c + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + (paths[name] || paths.circle) + '</svg>';
       }
 
-      // =========================================================================
-      // ДЕМО-СОСТОЯНИЕ (v0.5)
-      // =========================================================================
       function defaultCollapsed() {
         return { graph: false, radar: true, weekChal: false, achievements: false, archive: true, milestones: true };
       }
 
       function createDemoState() {
         return {
-          schemaVersion: 5,
+          schemaVersion: 6,
           frozen: false,
           collapsed: defaultCollapsed(),
           profile: {
@@ -351,6 +388,8 @@
             streak: 6,
             createdAt: '2026-12-01',
             age: 27,
+            ageGroup: '25_30',
+            applyAgeToAllBranches: false,
             heightCm: 182,
             weightKg: 84.0,
             targetWeight: '80–83 кг',
@@ -383,7 +422,7 @@
               ],
               projects: [
                 { id: 'pr_gear', name: 'Шестерня (3D)', progress: 65, archived: false, note: 'Уточнить шаг зубьев и допуск под печать.' },
-                { id: 'pr_enz', name: 'Приложение ENZ', progress: 50, archived: false, note: 'Мобильный MVP v0.5, тест на iPhone.' },
+                { id: 'pr_enz', name: 'Приложение ENZ', progress: 50, archived: false, note: 'Мобильный MVP v0.6, тест на iPhone.' },
                 { id: 'pr_done', name: 'Чертёж кронштейна', progress: 100, archived: true, note: 'Финальный экспорт в STL готов.' }
               ],
               conditions: [],
@@ -395,11 +434,10 @@
             {
               id: 'b_health', key: 'health', name: 'Здоровье', icon: 'heart', xp: 190, streak: 6,
               subBranches: [
-                { id: 'sb_back', name: 'Спина' },
+                { id: 'sb_back', name: 'Восстановление спины' },
                 { id: 'sb_daily_h', name: 'Базовый режим' }
               ],
               projects: [],
-              // Для здоровья — "Состояние" БЕЗ начисления XP
               conditions: [
                 { id: 'cn_back', name: 'Восстановление спины', progress: 70, note: 'После ЛФК и мази стало заметно легче.' }
               ],
@@ -412,7 +450,7 @@
             {
               id: 'b_creative', key: 'creative', name: 'Творчество', icon: 'creative', xp: 120, streak: 2,
               subBranches: [
-                { id: 'sb_guitar', name: 'Гитара' }
+                { id: 'sb_guitar', name: 'Этюды и аккорды' }
               ],
               projects: [],
               conditions: [],
@@ -443,14 +481,41 @@
         };
       }
 
-      // =========================================================================
-      // СОСТОЯНИЕ И ХРАНИЛИЩЕ
-      // =========================================================================
       let state = loadState();
       let currentTab = 'profile';
       let openBranchId = null;
       let toastTimer = null;
+      let pendingUndo = null;
       let graphPan = { x: 0, y: 0, scale: 1 };
+
+      function migrateState(parsed) {
+        if (!parsed.collapsed) parsed.collapsed = defaultCollapsed();
+        parsed.profile = Object.assign({
+          name: 'Участник',
+          streak: 0,
+          createdAt: todayISO(),
+          age: '',
+          ageGroup: '25_30',
+          applyAgeToAllBranches: false,
+          heightCm: '',
+          weightKg: '',
+          targetWeight: '',
+          smokingStatus: 'Не указано',
+          alcoholStance: 'Не указано'
+        }, parsed.profile || {});
+        parsed.branches = (parsed.branches || []).map(b => Object.assign({
+          subBranches: [],
+          projects: [],
+          conditions: [],
+          tasks: [],
+          milestones: []
+        }, b));
+        parsed.achievements = parsed.achievements || {};
+        parsed.challenges = parsed.challenges || [];
+        parsed.logs = parsed.logs || [];
+        parsed.schemaVersion = 6;
+        return parsed;
+      }
 
       function loadState() {
         try {
@@ -458,8 +523,7 @@
           if (!raw) return createDemoState();
           const parsed = JSON.parse(raw);
           if (!parsed || !Array.isArray(parsed.branches) || !parsed.profile) return createDemoState();
-          if (!parsed.collapsed) parsed.collapsed = defaultCollapsed();
-          return parsed;
+          return migrateState(parsed);
         } catch (e) {
           return createDemoState();
         }
@@ -480,22 +544,33 @@
         render();
       }
 
-      function showToast(text) {
+      function showToast(text, undoFn) {
         const el = document.getElementById('toast');
         if (!el) return;
-        el.textContent = text;
-        el.classList.remove('opacity-0');
+        pendingUndo = typeof undoFn === 'function' ? undoFn : null;
+        el.innerHTML =
+          '<span class="truncate">' + escapeHtml(text) + '</span>' +
+          (pendingUndo ? '<button type="button" id="toast-undo" class="shrink-0 px-2 py-0.5 rounded bg-accentSoft border border-accent/50 text-accent font-medium">Отменить</button>' : '');
+        el.classList.remove('opacity-0', 'pointer-events-none');
         el.classList.add('opacity-100');
+        const btn = el.querySelector('#toast-undo');
+        if (btn) {
+          btn.onclick = function () {
+            const fn = pendingUndo;
+            pendingUndo = null;
+            el.classList.remove('opacity-100');
+            el.classList.add('opacity-0', 'pointer-events-none');
+            if (fn) fn();
+          };
+        }
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
+          pendingUndo = null;
           el.classList.remove('opacity-100');
-          el.classList.add('opacity-0');
-        }, 2200);
+          el.classList.add('opacity-0', 'pointer-events-none');
+        }, pendingUndo ? 5000 : 2200);
       }
 
-      // =========================================================================
-      // ЛОГИКА ЗАДАЧ, ПРОЕКТОВ, СОСТОЯНИЙ, ВЕХ И АЧИВОК
-      // =========================================================================
       function getTaskTodayCount(taskId) {
         const today = todayISO();
         return state.logs.filter(l => l.type === 'task' && l.taskId === taskId && String(l.timestamp).slice(0, 10) === today).length;
@@ -547,6 +622,8 @@
         const wasBrToday = branchDoneToday(b.id);
         const wasAnyToday = state.logs.some(l => String(l.timestamp).slice(0, 10) === todayISO());
         const nextNum = doneToday + 1;
+        const mult = getXpMultiplier(b);
+        const awardedXp = Math.round((t.xp || 0) * mult);
 
         state.logs.unshift({
           id: uid('log'),
@@ -554,12 +631,12 @@
           branchId: b.id,
           taskId: t.id,
           title: limit > 1 ? t.title + ' (' + nextNum + '/' + limit + ')' : t.title,
-          xp: t.xp,
-          note: '',
+          xp: awardedXp,
+          note: mult > 1 ? 'Коэф. ' + mult.toFixed(2) + 'x' : '',
           timestamp: new Date().toISOString()
         });
 
-        b.xp = (b.xp || 0) + t.xp;
+        b.xp = (b.xp || 0) + awardedXp;
         t.count = (t.count || 0) + 1;
         if (!wasBrToday) b.streak = (b.streak || 0) + 1;
         if (!wasAnyToday) state.profile.streak = (state.profile.streak || 0) + 1;
@@ -573,7 +650,7 @@
             showToast('Вызов недели выполнен (+' + wCh.rewardXp + ' XP)');
           }
         }
-        showToast('+' + t.xp + ' XP · ' + b.name);
+        showToast('+' + awardedXp + ' XP · ' + b.name);
         checkAchievements();
         saveState();
         render();
@@ -587,7 +664,8 @@
         const prev = p.progress || 0;
         if (clamped === prev) { showToast('Прогресс не изменился'); return; }
         const delta = clamped - prev;
-        const earnedXp = delta > 0 ? delta * 2 : 0;
+        const mult = getXpMultiplier(b);
+        const earnedXp = delta > 0 ? Math.round(delta * 2 * mult) : 0;
 
         p.progress = clamped;
         b.xp = (b.xp || 0) + earnedXp;
@@ -637,7 +715,6 @@
         render();
       }
 
-      // Обновление "Состояние" в Здоровье (БЕЗ XP)
       function updateCondition(branchId, condId, newPct) {
         const b = state.branches.find(x => x.id === branchId);
         const c = b && (b.conditions || []).find(x => x.id === condId);
@@ -661,6 +738,48 @@
         saveState();
         render();
         showToast('Состояние обновлено: ' + clamped + '% (без XP)');
+      }
+
+      function deleteTask(branchId, taskId) {
+        const b = state.branches.find(x => x.id === branchId);
+        if (!b) return;
+        const idx = (b.tasks || []).findIndex(t => t.id === taskId);
+        if (idx === -1) return;
+        const removed = b.tasks.splice(idx, 1)[0];
+        saveState();
+        render();
+        showToast('Задача «' + removed.title + '» удалена', () => {
+          b.tasks = b.tasks || [];
+          b.tasks.splice(idx, 0, removed);
+          saveState();
+          render();
+          showToast('Задача восстановлена');
+        });
+      }
+
+      function deleteSubBranchCascade(branchId, subId) {
+        const b = state.branches.find(x => x.id === branchId);
+        if (!b) return;
+        const subIdx = (b.subBranches || []).findIndex(s => s.id === subId);
+        if (subIdx === -1) return;
+        const removedSub = b.subBranches.splice(subIdx, 1)[0];
+        const removedTasks = [];
+        b.tasks = (b.tasks || []).filter(t => {
+          if (t.subBranchId === subId) {
+            removedTasks.push(t);
+            return false;
+          }
+          return true;
+        });
+        saveState();
+        render();
+        showToast('Удалено: ' + removedSub.name + ' (задач: ' + removedTasks.length + ')', () => {
+          b.subBranches.splice(subIdx, 0, removedSub);
+          b.tasks = (b.tasks || []).concat(removedTasks);
+          saveState();
+          render();
+          showToast('Поднаправление и задачи восстановлены');
+        });
       }
 
       function undoLogEntry(logId) {
@@ -701,9 +820,6 @@
         showToast('Запись отменена');
       }
 
-      // =========================================================================
-      // МОДАЛЬНЫЕ ОКНА
-      // =========================================================================
       function openModal(html, onBind) {
         const root = document.getElementById('modal-root');
         const box = document.getElementById('modal-box');
@@ -718,8 +834,97 @@
         if (root) root.classList.add('hidden');
       }
 
+      function openProfileStatsModal() {
+        const p = state.profile;
+        const totXp = totalXpAll();
+        const lvl = calcLevel(totXp).level;
+        const ageGroup = getAgeGroup(p.ageGroup);
+
+        const rows = state.branches.map(b => {
+          const info = calcLevel(b.xp);
+          const mult = getXpMultiplier(b);
+          return (
+            '<div class="p-3 rounded-xl bg-surface border border-border/80 space-y-1.5">' +
+              '<div class="flex items-center justify-between text-xs">' +
+                '<span class="font-medium text-textMain flex items-center gap-2"><span class="text-accent">' + iconSvg(b.icon || 'circle', 'w-4 h-4') + '</span>' + escapeHtml(b.name) + '</span>' +
+                '<span class="text-accent font-semibold">Ур. ' + info.level + '</span>' +
+              '</div>' +
+              '<div class="h-1 bg-card rounded-full overflow-hidden"><div class="h-full bg-accent rounded-full" style="width:' + info.progress.toFixed(1) + '%"></div></div>' +
+              '<div class="flex justify-between text-[10.5px] text-textMuted">' +
+                '<span>' + (b.xp || 0) + ' XP · серия ' + (b.streak || 0) + ' дн.</span>' +
+                '<span>множитель ' + mult.toFixed(2) + 'x</span>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('') || '<p class="text-xs text-textMuted">Направлений пока нет.</p>';
+
+        openModal(
+          '<div class="flex items-center justify-between">' +
+            '<div><h2 class="text-sm font-semibold text-textMain">' + escapeHtml(p.name) + ' · Общая статистика</h2><p class="text-[10.5px] text-textMuted">Уровень ' + lvl + ' · ' + totXp + ' XP · группа ' + escapeHtml(ageGroup.label) + '</p></div>' +
+            '<button type="button" id="m-close" class="text-textMuted text-lg px-1">×</button>' +
+          '</div>' +
+          '<div class="space-y-2">' + rows + '</div>',
+          (box, close) => { box.querySelector('#m-close').onclick = close; }
+        );
+      }
+
+      function openAchievementModal(achId) {
+        const def = ACHIEVEMENT_DEFS.find(a => a.id === achId);
+        if (!def) return;
+        const dt = state.achievements[def.id];
+        openModal(
+          '<div class="flex items-center justify-between">' +
+            '<div class="flex items-center gap-2"><span class="text-accent">' + iconSvg(def.icon, 'w-5 h-5') + '</span><h2 class="text-sm font-semibold text-textMain">' + escapeHtml(def.title) + '</h2></div>' +
+            '<button type="button" id="m-close" class="text-textMuted text-lg px-1">×</button>' +
+          '</div>' +
+          '<div class="space-y-2 text-xs">' +
+            '<p class="text-textMain">' + escapeHtml(def.desc) + '</p>' +
+            '<p class="text-textSec">Условие: ' + escapeHtml(def.req) + '</p>' +
+            '<div class="p-2.5 rounded-xl bg-surface border border-border text-[11px] ' + (dt ? 'text-accent' : 'text-textMuted') + '">' +
+              (dt ? 'Открыто: ' + formatShortDate(dt) : 'Статус: ещё не открыто') +
+            '</div>' +
+          '</div>',
+          (box, close) => { box.querySelector('#m-close').onclick = close; }
+        );
+      }
+
+      function openAddPercentModal(branch, item, isCondition) {
+        const label = isCondition ? 'Состояние' : 'Проект';
+        openModal(
+          '<div class="flex items-center justify-between"><h2 class="text-sm font-semibold text-textMain">' + label + ': ' + escapeHtml(item.name) + '</h2><button type="button" id="m-close" class="text-textMuted text-lg px-1">×</button></div>' +
+          '<p class="text-[11px] text-textMuted">Текущее значение: ' + (item.progress || 0) + '%</p>' +
+          '<div class="grid grid-cols-3 gap-2">' +
+            [5, 10, 15].map(step => '<button type="button" data-step="' + step + '" class="py-3 rounded-xl bg-accentSoft border border-accent/45 text-sm font-semibold text-accent">+' + step + '%</button>').join('') +
+          '</div>' +
+          '<div class="space-y-2 text-xs pt-1">' +
+            '<label class="block text-[10.5px] text-textMuted">Или задать своё изменение (например, 20 или -10)</label>' +
+            '<div class="flex gap-2">' +
+              '<input id="pct-custom" type="number" min="-100" max="100" placeholder="%" class="flex-1 rounded-xl px-3 py-2" />' +
+              '<button type="button" id="pct-apply" class="px-4 py-2 rounded-xl bg-accentSoft border border-accent/50 text-accent font-medium">Добавить</button>' +
+            '</div>' +
+          '</div>',
+          (box, close) => {
+            box.querySelector('#m-close').onclick = close;
+            const applyDelta = (d) => {
+              const next = (item.progress || 0) + d;
+              close();
+              if (isCondition) updateCondition(branch.id, item.id, next);
+              else updateProjectProgress(branch.id, item.id, next);
+            };
+            box.querySelectorAll('[data-step]').forEach(btn => {
+              btn.onclick = () => applyDelta(parseInt(btn.dataset.step, 10));
+            });
+            box.querySelector('#pct-apply').onclick = () => {
+              const val = parseInt(box.querySelector('#pct-custom').value, 10);
+              if (isNaN(val)) { showToast('Введи число процентов'); return; }
+              applyDelta(val);
+            };
+          }
+        );
+      }
+
       // =========================================================================
-      // ГРАФ СВЯЗЕЙ (OBSIDIAN) + ПОЛНОЭКРАННЫЙ РЕЖИМ (ZOOM / PAN)
+      // ГРАФ СВЯЗЕЙ И РАДАР
       // =========================================================================
       function buildObsidianGraphSvg(large) {
         const w = large ? 560 : 360;
@@ -854,9 +1059,6 @@
         );
       }
 
-      // =========================================================================
-      // РЕНДЕР ХЕДЕРА И НАВИГАЦИИ
-      // =========================================================================
       function renderHeader() {
         const el = document.getElementById('header');
         if (!el) return;
@@ -880,34 +1082,32 @@
         });
       }
 
-      // =========================================================================
-      // ВКЛАДКА 1: ПРОФИЛЬ
-      // =========================================================================
       function renderProfileTab() {
         const p = state.profile;
         const totXp = totalXpAll();
         const lvlInfo = calcLevel(totXp);
         const weekCh = state.challenges.find(c => c.scope === 'week');
         const unlockedCount = Object.keys(state.achievements).length;
+        const ageGroup = getAgeGroup(p.ageGroup);
 
         const achHtml = ACHIEVEMENT_DEFS.map(a => {
           const dt = state.achievements[a.id];
           return (
-            '<div class="p-2 rounded-xl border text-center flex flex-col items-center justify-center gap-1 ' +
-              (dt ? 'bg-accentSoft/40 border-accent/45 text-accent' : 'bg-surface border-border/60 text-textMuted opacity-55') + '" title="' + escapeHtml(a.desc) + '">' +
+            '<button type="button" data-action="open-ach" data-id="' + escapeHtml(a.id) + '" class="p-2 rounded-xl border text-center flex flex-col items-center justify-center gap-1 active:scale-95 transition ' +
+              (dt ? 'bg-accentSoft/40 border-accent/45 text-accent' : 'bg-surface border-border/60 text-textMuted opacity-60') + '">' +
               iconSvg(a.icon, 'w-4 h-4') +
               '<div class="text-[9.5px] leading-tight text-textMain/90">' + escapeHtml(a.title) + '</div>' +
               (dt ? '<div class="text-[8.5px] text-textMuted">' + formatShortDate(dt) + '</div>' : '') +
-            '</div>'
+            '</button>'
           );
         }).join('');
 
         return (
-          '<section class="bg-card border border-border rounded-2xl p-4 space-y-2.5">' +
+          '<section data-action="open-profile-stats" class="bg-card hover:bg-elevated border border-border rounded-2xl p-4 space-y-2.5 cursor-pointer transition">' +
             '<div class="flex items-baseline justify-between gap-2">' +
               '<div>' +
                 '<h1 class="text-lg font-semibold text-textMain">' + escapeHtml(p.name) + '</h1>' +
-                '<p class="text-xs text-textSec">Уровень ' + lvlInfo.level + ' · ' + state.branches.length + ' направл.</p>' +
+                '<p class="text-xs text-textSec">Уровень ' + lvlInfo.level + ' · ' + state.branches.length + ' направл. · группа ' + escapeHtml(ageGroup.label) + '</p>' +
               '</div>' +
               '<div class="text-right text-[11px] text-textMuted">' +
                 '<div>' + totXp + ' XP</div>' +
@@ -917,10 +1117,12 @@
             '<div class="h-1.5 w-full bg-surface rounded-full overflow-hidden">' +
               '<div class="h-full bg-accent rounded-full" style="width:' + lvlInfo.progress.toFixed(1) + '%"></div>' +
             '</div>' +
-            '<div class="text-[10.5px] text-textMuted">' + lvlInfo.currentXp + ' / ' + lvlInfo.neededXp + ' XP до уровня ' + (lvlInfo.level + 1) + '</div>' +
+            '<div class="flex items-center justify-between text-[10.5px] text-textMuted">' +
+              '<span>' + lvlInfo.currentXp + ' / ' + lvlInfo.neededXp + ' XP до уровня ' + (lvlInfo.level + 1) + '</span>' +
+              '<span class="text-accent">Статистика сфер →</span>' +
+            '</div>' +
           '</section>' +
 
-          // Граф связей + кнопка "На весь экран"
           '<section class="bg-card border border-border rounded-2xl px-4 py-3 space-y-2">' +
             '<div class="flex items-center justify-between gap-2">' +
               '<button type="button" data-action="toggle-col" data-key="graph" class="flex items-center gap-2 text-left">' +
@@ -953,7 +1155,6 @@
             '</section>'
           ) : '') +
 
-          // Достижения (18 ачивок) — перенесены в Профиль
           '<section class="bg-card border border-border rounded-2xl px-4 py-3 space-y-2.5">' +
             sectionHeader('achievements', 'Достижения', unlockedCount + ' / ' + ACHIEVEMENT_DEFS.length) +
             (isCollapsed('achievements') ? '' : '<div class="grid grid-cols-3 gap-2 pt-1">' + achHtml + '</div>') +
@@ -961,9 +1162,6 @@
         );
       }
 
-      // =========================================================================
-      // ВКЛАДКА 2: ВЕТКИ + ПОДНАПРАВЛЕНИЯ + ПРОЕКТЫ/СОСТОЯНИЕ + АРХИВ
-      // =========================================================================
       function renderBranchesTab() {
         if (openBranchId) {
           const b = state.branches.find(x => x.id === openBranchId);
@@ -989,7 +1187,6 @@
           );
         }).join('');
 
-        // Архив завершённых проектов (100%)
         const archivedProjects = [];
         state.branches.forEach(b => {
           (b.projects || []).filter(p => p.archived).forEach(p => archivedProjects.push({ branch: b, project: p }));
@@ -1000,7 +1197,7 @@
             '<div class="min-w-0">' +
               '<div class="text-xs text-textMain font-medium">' + escapeHtml(item.project.name) + ' · <span class="text-accent">100%</span></div>' +
               '<div class="text-[10.5px] text-textMuted">' + escapeHtml(item.branch.name) + '</div>' +
-              (item.project.note ? '<div class="text-[11px] text-textSec mt-1">' + escapeHtml(item.project.note) + '</div>' : '') +
+              (item.project.note ? '<div class="text-[11px] text-textSec mt-1">Дневник: ' + escapeHtml(item.project.note) + '</div>' : '') +
             '</div>' +
             '<button type="button" data-action="restore-proj" data-branch="' + escapeHtml(item.branch.id) + '" data-id="' + escapeHtml(item.project.id) + '" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-card border border-border text-[10.5px] text-textSec hover:text-accent">Вернуть</button>' +
           '</div>'
@@ -1042,10 +1239,13 @@
               '<div class="text-xs font-medium ' + (locked ? 'text-textSec' : 'text-textMain') + '">' + escapeHtml(t.title) + '</div>' +
               '<div class="text-[10.5px] text-textMuted mt-0.5">' + meta.join(' · ') + '</div>' +
             '</div>' +
-            '<button type="button" data-action="do-task" data-id="' + escapeHtml(t.id) + '" ' + (locked ? 'disabled' : '') + ' class="shrink-0 px-2.5 py-1.5 rounded-lg border text-[11px] font-medium transition ' +
-              (locked ? 'bg-card border-border/60 text-accent cursor-not-allowed' : 'bg-accentSoft border-accent/45 text-accent active:scale-95') + '">' +
-              (locked ? 'Готово' : '+ Отметить') +
-            '</button>' +
+            '<div class="flex items-center gap-1.5 shrink-0">' +
+              '<button type="button" data-action="do-task" data-id="' + escapeHtml(t.id) + '" ' + (locked ? 'disabled' : '') + ' class="px-2.5 py-1.5 rounded-lg border text-[11px] font-medium transition ' +
+                (locked ? 'bg-card border-border/60 text-accent cursor-not-allowed' : 'bg-accentSoft border-accent/45 text-accent active:scale-95') + '">' +
+                (locked ? 'Готово' : '+ Отметить') +
+              '</button>' +
+              '<button type="button" data-action="del-task" data-id="' + escapeHtml(t.id) + '" title="Удалить задачу" class="w-7 h-7 rounded-lg bg-card border border-border text-textMuted hover:text-danger text-sm leading-none flex items-center justify-center">×</button>' +
+            '</div>' +
           '</div>'
         );
       }
@@ -1053,8 +1253,9 @@
       function renderBranchDetail(b) {
         const info = calcLevel(b.xp);
         const isHealth = b.key === 'health';
+        const mult = getXpMultiplier(b);
+        const subHint = SUB_HINTS[b.key] || 'Создай поднаправление для группировки задач внутри сферы.';
 
-        // Иерархия: Поднаправление -> его задачи
         const subBlocks = (b.subBranches || []).map(sb => {
           const sbTasks = (b.tasks || []).filter(t => t.subBranchId === sb.id);
           return (
@@ -1066,7 +1267,7 @@
                 '</div>' +
                 '<div class="flex items-center gap-2">' +
                   '<button type="button" data-action="add-task" data-sub="' + escapeHtml(sb.id) + '" class="text-[10.5px] text-accent">+ Задача</button>' +
-                  '<button type="button" data-action="del-sub" data-id="' + escapeHtml(sb.id) + '" class="text-textMuted hover:text-danger text-xs leading-none">×</button>' +
+                  '<button type="button" data-action="confirm-del-sub" data-id="' + escapeHtml(sb.id) + '" class="text-textMuted hover:text-danger text-sm leading-none">×</button>' +
                 '</div>' +
               '</div>' +
               (sbTasks.length ? '<div class="space-y-1.5">' + sbTasks.map(t => renderTaskRow(b, t)).join('') + '</div>' : '<p class="text-[10.5px] text-textMuted">Задач пока нет. Нажми «+ Задача».</p>') +
@@ -1076,21 +1277,26 @@
 
         const unassignedTasks = (b.tasks || []).filter(t => !t.subBranchId || !(b.subBranches || []).some(s => s.id === t.subBranchId));
 
-        // Блок "Состояние" (только для Здоровья, без XP) или "Проекты" (с +5/+10/+15% и заметками)
         let progressSection = '';
         if (isHealth) {
           const condHtml = (b.conditions || []).map(cn =>
             '<div class="p-3 rounded-xl bg-surface border border-border/80 space-y-2.5">' +
               '<div class="flex items-center justify-between gap-2">' +
                 '<span class="text-xs font-medium text-textMain">' + escapeHtml(cn.name) + '</span>' +
-                '<span id="cn-lbl-' + escapeHtml(cn.id) + '" class="text-xs font-semibold text-accent">' + cn.progress + '%</span>' +
+                '<div class="flex items-center gap-1.5">' +
+                  '<span id="cn-lbl-' + escapeHtml(cn.id) + '" class="text-xs font-semibold text-accent">' + cn.progress + '%</span>' +
+                  '<button type="button" data-action="add-pct-cond" data-id="' + escapeHtml(cn.id) + '" class="px-2 py-0.5 rounded-md bg-accentSoft border border-accent/45 text-accent text-[10.5px]">+ Добавить</button>' +
+                '</div>' +
               '</div>' +
               '<input type="range" min="0" max="100" value="' + cn.progress + '" data-cond-slider="' + escapeHtml(cn.id) + '" class="w-full" />' +
               '<div class="flex items-center justify-between gap-2">' +
-                '<span class="text-[10px] text-textMuted">Спокойный индикатор · без XP</span>' +
+                '<span class="text-[10px] text-textMuted">Индикатор · без XP</span>' +
                 '<button type="button" data-action="save-cond" data-id="' + escapeHtml(cn.id) + '" class="px-2.5 py-1 rounded-lg bg-card border border-border text-[10.5px] text-textMain">Сохранить</button>' +
               '</div>' +
-              '<textarea data-cond-note="' + escapeHtml(cn.id) + '" rows="2" placeholder="Заметка к состоянию..." class="w-full rounded-lg px-2.5 py-1.5 text-[11px] resize-none">' + escapeHtml(cn.note || '') + '</textarea>' +
+              '<div>' +
+                '<label class="block text-[10px] text-textMuted mb-1">Дневник состояния</label>' +
+                '<textarea data-cond-note="' + escapeHtml(cn.id) + '" rows="2" placeholder="Записи о самочувствии и восстановлении..." class="w-full rounded-lg px-2.5 py-1.5 text-[11px] resize-none">' + escapeHtml(cn.note || '') + '</textarea>' +
+              '</div>' +
             '</div>'
           ).join('') || '<p class="text-[11px] text-textMuted">Добавь индикатор восстановления (например, «Спина»).</p>';
 
@@ -1108,17 +1314,20 @@
             '<div class="p-3 rounded-xl bg-surface border border-border/80 space-y-2.5">' +
               '<div class="flex items-center justify-between gap-2">' +
                 '<span class="text-xs font-medium text-textMain">' + escapeHtml(pr.name) + '</span>' +
-                '<div class="flex items-center gap-2">' +
+                '<div class="flex items-center gap-1.5">' +
                   '<span id="pct-lbl-' + escapeHtml(pr.id) + '" class="text-xs font-semibold text-accent">' + pr.progress + '%</span>' +
-                  '<button type="button" data-action="quick-pct-menu" data-id="' + escapeHtml(pr.id) + '" class="w-6 h-6 rounded-md bg-accentSoft border border-accent/45 text-accent text-sm leading-none flex items-center justify-center">+</button>' +
+                  '<button type="button" data-action="add-pct-proj" data-id="' + escapeHtml(pr.id) + '" class="px-2 py-0.5 rounded-md bg-accentSoft border border-accent/45 text-accent text-[10.5px]">+ Добавить</button>' +
                 '</div>' +
               '</div>' +
               '<input type="range" min="0" max="100" value="' + pr.progress + '" data-proj-slider="' + escapeHtml(pr.id) + '" class="w-full" />' +
               '<div class="flex items-center justify-between gap-2">' +
                 '<span class="text-[10px] text-textMuted">+% даёт XP · откат без штрафа</span>' +
-                '<button type="button" data-action="save-proj" data-id="' + escapeHtml(pr.id) + '" class="px-2.5 py-1 rounded-lg bg-accentSoft border border-accent/45 text-[10.5px] text-accent">Сохранить</button>' +
+                '<button type="button" data-action="save-proj" data-id="' + escapeHtml(pr.id) + '" class="px-2.5 py-1 rounded-lg bg-accentSoft border border-accent/45 text-accent text-[10.5px]">Сохранить</button>' +
               '</div>' +
-              '<textarea data-proj-note="' + escapeHtml(pr.id) + '" rows="2" placeholder="Заметка к проекту..." class="w-full rounded-lg px-2.5 py-1.5 text-[11px] resize-none">' + escapeHtml(pr.note || '') + '</textarea>' +
+              '<div>' +
+                '<label class="block text-[10px] text-textMuted mb-1">Дневник проекта</label>' +
+                '<textarea data-proj-note="' + escapeHtml(pr.id) + '" rows="2" placeholder="Ход работ, решения, заметки..." class="w-full rounded-lg px-2.5 py-1.5 text-[11px] resize-none">' + escapeHtml(pr.note || '') + '</textarea>' +
+              '</div>' +
             '</div>'
           ).join('') || '<p class="text-[11px] text-textMuted">Нет активных проектов со шкалой %.</p>';
 
@@ -1132,7 +1341,6 @@
             '</section>';
         }
 
-        // Несгораемые вехи (once, record, contract)
         const msList = b.milestones || [];
         const msHtml = msList.map(m => {
           if (m.type === 'contract') {
@@ -1166,7 +1374,7 @@
           '<section class="bg-card border border-border rounded-2xl p-4 space-y-2">' +
             '<div class="flex items-center justify-between">' +
               '<div class="flex items-center gap-2.5"><span class="text-accent">' + iconSvg(b.icon || 'circle', 'w-5 h-5') + '</span><h2 class="text-base font-semibold text-textMain">' + escapeHtml(b.name) + '</h2></div>' +
-              '<span class="text-xs text-textSec">Ур. ' + info.level + '</span>' +
+              '<span class="text-xs text-textSec">Ур. ' + info.level + ' · ' + mult.toFixed(2) + 'x</span>' +
             '</div>' +
             '<div class="h-1.5 w-full bg-surface rounded-full overflow-hidden"><div class="h-full bg-accent rounded-full" style="width:' + info.progress.toFixed(1) + '%"></div></div>' +
             '<div class="flex items-center justify-between text-[11px] text-textMuted"><span>' + info.currentXp + ' / ' + info.neededXp + ' XP</span><span class="text-textSec">Серия: ' + (b.streak || 0) + ' дн.</span></div>' +
@@ -1182,7 +1390,7 @@
                 '<button type="button" data-action="add-sub" class="text-[11px] text-accent">+ Поднаправл.</button>' +
               '</div>' +
             '</div>' +
-            (subBlocks ? '<div class="space-y-2.5">' + subBlocks + '</div>' : '<p class="text-[11px] text-textMuted">Создай поднаправление (например, «Спина», «Гитара» или «ММА»), чтобы группировать задачи.</p>') +
+            (subBlocks ? '<div class="space-y-2.5">' + subBlocks + '</div>' : '<p class="text-[11px] text-textMuted">' + escapeHtml(subHint) + '</p>') +
             (unassignedTasks.length ? (
               '<div class="pt-2 border-t border-border/70 space-y-1.5">' +
                 '<div class="flex items-center justify-between"><span class="text-[10.5px] text-textMuted">Общие задачи ветки</span><button type="button" data-action="add-task" data-sub="" class="text-[10.5px] text-accent">+ Задача</button></div>' +
@@ -1198,9 +1406,6 @@
         );
       }
 
-      // =========================================================================
-      // ВКЛАДКА 3: ЖУРНАЛ
-      // =========================================================================
       function renderJournalTab() {
         const chHtml = state.challenges.map(c => {
           const scope = c.scope === 'week' ? 'Неделя' : (c.scope === 'month' ? 'Месяц' : 'Год');
@@ -1258,14 +1463,11 @@
         );
       }
 
-      // =========================================================================
-      // ВКЛАДКА 4: НАСТРОЙКИ
-      // =========================================================================
       function renderSettingsTab() {
         const p = state.profile;
         return (
           '<section class="bg-card border border-border rounded-2xl p-4 space-y-3 text-xs">' +
-            '<h2 class="text-[11px] font-medium uppercase tracking-wider text-textMuted">Метрики профиля</h2>' +
+            '<h2 class="text-[11px] font-medium uppercase tracking-wider text-textMuted">Метрики и возрастной коэффициент</h2>' +
             '<div><label class="block text-[11px] text-textMuted mb-1">Имя</label><input id="st-name" type="text" value="' + escapeHtml(p.name) + '" class="w-full rounded-xl px-3 py-2" /></div>' +
             '<div class="grid grid-cols-3 gap-2">' +
               '<div><label class="block text-[11px] text-textMuted mb-1">Возраст</label><input id="st-age" type="number" value="' + escapeHtml(p.age || '') + '" class="w-full rounded-xl px-2.5 py-2" /></div>' +
@@ -1273,9 +1475,18 @@
               '<div><label class="block text-[11px] text-textMuted mb-1">Вес (кг)</label><input id="st-weight" type="number" step="0.1" value="' + escapeHtml(p.weightKg || '') + '" class="w-full rounded-xl px-2.5 py-2" /></div>' +
             '</div>' +
             '<div>' +
+              '<label class="block text-[11px] text-textMuted mb-1">Возрастная группа (коэффициент XP)</label>' +
+              '<select id="st-age-group" class="w-full rounded-xl px-3 py-2">' +
+                AGE_GROUPS.map(g => '<option value="' + g.id + '"' + (p.ageGroup === g.id ? ' selected' : '') + '>' + g.label + ' (' + g.factor.toFixed(2) + 'x для спорта/здоровья)</option>').join('') +
+              '</select>' +
+            '</div>' +
+            '<label class="flex items-center gap-2 text-[11px] text-textSec cursor-pointer">' +
+              '<input id="st-age-all" type="checkbox" ' + (p.applyAgeToAllBranches ? 'checked' : '') + ' class="rounded" />' +
+              '<span>Применять возрастной коэффициент ко всем сферам (по умолчанию 1.0x вне спорта/здоровья)</span>' +
+            '</label>' +
+            '<div>' +
               '<label class="block text-[11px] text-textMuted mb-1">Целевой коридор веса</label>' +
               '<input id="st-target" type="text" value="' + escapeHtml(p.targetWeight || '') + '" placeholder="Например: 80–83 кг" class="w-full rounded-xl px-3 py-2" />' +
-              '<p class="text-[10.5px] text-textMuted mt-1">Комфортный диапазон веса, к которому стремишься (ориентир без оценок).</p>' +
             '</div>' +
             '<button type="button" data-action="save-metrics" class="w-full py-2.5 rounded-xl bg-accentSoft border border-accent/50 text-accent font-medium">Сохранить метрики</button>' +
           '</section>' +
@@ -1328,8 +1539,7 @@
               try {
                 const parsed = JSON.parse(String(reader.result));
                 if (!parsed || !Array.isArray(parsed.branches) || !parsed.profile) throw new Error('bad');
-                state = parsed;
-                if (!state.collapsed) state.collapsed = defaultCollapsed();
+                state = migrateState(parsed);
                 saveState();
                 render();
                 showToast('Данные импортированы');
@@ -1343,14 +1553,14 @@
       }
 
       // =========================================================================
-      // МАСТЕР ПЕРВОНАЧАЛЬНОЙ НАСТРОЙКИ (ONBOARDING WIZARD)
+      // МАСТЕР ПЕРВОНАЧАЛЬНОЙ НАСТРОЙКИ
       // =========================================================================
       let wizardStep = 1;
-      let wizardDraft = { name: '', age: '', heightCm: '', weightKg: '', targetWeight: '', selectedKeys: ['sport', 'health', 'projects'], customDir: '' };
+      let wizardDraft = { name: '', age: '', ageGroup: '25_30', heightCm: '', weightKg: '', targetWeight: '', selectedKeys: ['sport', 'health', 'projects'], customDir: '' };
 
       function openOnboardingWizard() {
         wizardStep = 1;
-        wizardDraft = { name: '', age: '', heightCm: '', weightKg: '', targetWeight: '', selectedKeys: ['sport', 'health', 'projects'], customDir: '' };
+        wizardDraft = { name: '', age: '', ageGroup: '25_30', heightCm: '', weightKg: '', targetWeight: '', selectedKeys: ['sport', 'health', 'projects'], customDir: '' };
         document.getElementById('wizard-root').classList.remove('hidden');
         renderWizard();
       }
@@ -1371,6 +1581,9 @@
                 '<div><label class="block text-[11px] text-textMuted mb-1">Рост</label><input id="w-height" type="number" value="' + escapeHtml(wizardDraft.heightCm) + '" class="w-full rounded-xl px-2 py-2" /></div>' +
                 '<div><label class="block text-[11px] text-textMuted mb-1">Вес</label><input id="w-weight" type="number" step="0.1" value="' + escapeHtml(wizardDraft.weightKg) + '" class="w-full rounded-xl px-2 py-2" /></div>' +
               '</div>' +
+              '<div><label class="block text-[11px] text-textMuted mb-1">Возрастная группа</label><select id="w-age-group" class="w-full rounded-xl px-3 py-2">' +
+                AGE_GROUPS.map(g => '<option value="' + g.id + '"' + (wizardDraft.ageGroup === g.id ? ' selected' : '') + '>' + g.label + ' (' + g.factor.toFixed(2) + 'x)</option>').join('') +
+              '</select></div>' +
               '<div><label class="block text-[11px] text-textMuted mb-1">Целевой коридор веса</label><input id="w-target" type="text" value="' + escapeHtml(wizardDraft.targetWeight) + '" placeholder="Например: 80–83 кг" class="w-full rounded-xl px-3 py-2" /></div>' +
             '</div>' +
             '<div class="flex justify-end"><button type="button" id="w-next" class="px-5 py-2.5 rounded-xl bg-accentSoft border border-accent/50 text-xs text-accent font-medium">Далее</button></div>';
@@ -1398,6 +1611,7 @@
           box.querySelector('#w-next').onclick = () => {
             wizardDraft.name = box.querySelector('#w-name').value.trim();
             wizardDraft.age = box.querySelector('#w-age').value.trim();
+            wizardDraft.ageGroup = box.querySelector('#w-age-group').value;
             wizardDraft.heightCm = box.querySelector('#w-height').value.trim();
             wizardDraft.weightKg = box.querySelector('#w-weight').value.trim();
             wizardDraft.targetWeight = box.querySelector('#w-target').value.trim();
@@ -1431,7 +1645,7 @@
               branches.push({ id: uid('br'), key: 'custom', name: wizardDraft.customDir, icon: 'circle', xp: 0, streak: 0, subBranches: [], projects: [], conditions: [], tasks: [], milestones: [] });
             }
             state = {
-              schemaVersion: 5,
+              schemaVersion: 6,
               frozen: false,
               collapsed: defaultCollapsed(),
               profile: {
@@ -1439,6 +1653,8 @@
                 streak: 0,
                 createdAt: todayISO(),
                 age: wizardDraft.age ? parseInt(wizardDraft.age, 10) : '',
+                ageGroup: wizardDraft.ageGroup || '25_30',
+                applyAgeToAllBranches: false,
                 heightCm: wizardDraft.heightCm ? parseInt(wizardDraft.heightCm, 10) : '',
                 weightKg: wizardDraft.weightKg ? parseFloat(wizardDraft.weightKg) : '',
                 targetWeight: wizardDraft.targetWeight || '',
@@ -1466,9 +1682,6 @@
         }
       }
 
-      // =========================================================================
-      // МОДАЛКИ: ЗАДАЧА С НАСТРОЙКАМИ, РЕКОМЕНДАЦИИ, ВЕХИ, БЫСТРЫЙ +
-      // =========================================================================
       function openAddTaskModal(branch, defaultSubId) {
         const subOpts = '<option value="">Без поднаправления (общая)</option>' +
           (branch.subBranches || []).map(s => '<option value="' + escapeHtml(s.id) + '"' + (s.id === defaultSubId ? ' selected' : '') + '>' + escapeHtml(s.name) + '</option>').join('');
@@ -1621,9 +1834,6 @@
         );
       }
 
-      // =========================================================================
-      // ДЕЛЕГИРОВАНИЕ СОБЫТИЙ
-      // =========================================================================
       function handleAction(e) {
         const node = e.target.closest('[data-action]');
         if (!node) return;
@@ -1632,6 +1842,8 @@
 
         if (action === 'toggle-col') toggleCollapse(node.dataset.key);
         else if (action === 'expand-graph') openFullscreenGraph();
+        else if (action === 'open-profile-stats') openProfileStatsModal();
+        else if (action === 'open-ach') openAchievementModal(id);
         else if (action === 'graph-node') {
           closeFullscreenGraph();
           openBranchId = node.dataset.branch;
@@ -1642,13 +1854,24 @@
         else if (action === 'open-branch') { openBranchId = id; render(); }
         else if (action === 'close-branch') { openBranchId = null; render(); }
         else if (action === 'add-direction') openAddDirectionModal();
-        else if (action === 'del-branch') { state.branches = state.branches.filter(b => b.id !== id); openBranchId = null; saveState(); render(); }
+        else if (action === 'del-branch') {
+          const idx = state.branches.findIndex(b => b.id === id);
+          if (idx === -1) return;
+          const removed = state.branches.splice(idx, 1)[0];
+          openBranchId = null;
+          saveState(); render();
+          showToast('Ветка «' + removed.name + '» удалена', () => {
+            state.branches.splice(idx, 0, removed);
+            saveState(); render();
+          });
+        }
         else if (action === 'add-sub') {
           const b = state.branches.find(x => x.id === openBranchId);
           if (!b) return;
+          const hint = SUB_HINTS[b.key] || 'Название поднаправления';
           openModal(
             '<div class="flex items-center justify-between"><h2 class="text-sm font-semibold text-textMain">Новое поднаправление</h2><button type="button" id="m-close" class="text-textMuted text-lg px-1">×</button></div>' +
-            '<div class="space-y-3 text-xs"><input id="sb-n" type="text" placeholder="Например: Гитара, ММА или Спина" class="w-full rounded-xl px-3 py-2" /><button type="button" id="sb-ok" class="w-full py-2 rounded-xl bg-accentSoft border border-accent/50 text-accent font-medium">Добавить</button></div>',
+            '<div class="space-y-3 text-xs"><input id="sb-n" type="text" placeholder="' + escapeHtml(hint) + '" class="w-full rounded-xl px-3 py-2" /><button type="button" id="sb-ok" class="w-full py-2 rounded-xl bg-accentSoft border border-accent/50 text-accent font-medium">Добавить</button></div>',
             (box, close) => {
               box.querySelector('#m-close').onclick = close;
               box.querySelector('#sb-ok').onclick = () => {
@@ -1661,10 +1884,26 @@
             }
           );
         }
-        else if (action === 'del-sub') {
+        else if (action === 'confirm-del-sub') {
           const b = state.branches.find(x => x.id === openBranchId);
-          if (b) { b.subBranches = (b.subBranches || []).filter(s => s.id !== id); saveState(); render(); }
+          const sb = b && (b.subBranches || []).find(s => s.id === id);
+          if (!b || !sb) return;
+          const taskCount = (b.tasks || []).filter(t => t.subBranchId === id).length;
+          openModal(
+            '<div class="flex items-center justify-between"><h2 class="text-sm font-semibold text-textMain">Удалить «' + escapeHtml(sb.name) + '»?</h2><button type="button" id="m-close" class="text-textMuted text-lg px-1">×</button></div>' +
+            '<p class="text-xs text-textSec">Вы точно уверены? Возвращение в прежнем виде будет невозможно — вместе с поднаправлением удалятся все привязанные задачи (' + taskCount + ' шт.).</p>' +
+            '<div class="grid grid-cols-2 gap-2">' +
+              '<button type="button" id="sd-no" class="py-2 rounded-xl bg-surface border border-border text-xs text-textSec">Отмена</button>' +
+              '<button type="button" id="sd-yes" class="py-2 rounded-xl border border-danger/60 text-xs text-danger font-medium">Удалить всё</button>' +
+            '</div>',
+            (box, close) => {
+              box.querySelector('#m-close').onclick = close;
+              box.querySelector('#sd-no').onclick = close;
+              box.querySelector('#sd-yes').onclick = () => { close(); deleteSubBranchCascade(b.id, id); };
+            }
+          );
         }
+        else if (action === 'del-task') { if (openBranchId) deleteTask(openBranchId, id); }
         else if (action === 'add-task') {
           const b = state.branches.find(x => x.id === openBranchId);
           if (b) openAddTaskModal(b, node.dataset.sub || '');
@@ -1679,7 +1918,7 @@
           if (!b) return;
           openModal(
             '<div class="flex items-center justify-between"><h2 class="text-sm font-semibold text-textMain">Новый проект</h2><button type="button" id="m-close" class="text-textMuted text-lg px-1">×</button></div>' +
-            '<div class="space-y-2.5 text-xs"><input id="pr-n" type="text" placeholder="Название проекта" class="w-full rounded-xl px-3 py-2" /><textarea id="pr-note" rows="2" placeholder="Заметка к проекту" class="w-full rounded-xl px-3 py-2 resize-none"></textarea><button type="button" id="pr-ok" class="w-full py-2 rounded-xl bg-accentSoft border border-accent/50 text-accent font-medium">Создать</button></div>',
+            '<div class="space-y-2.5 text-xs"><input id="pr-n" type="text" placeholder="Название проекта" class="w-full rounded-xl px-3 py-2" /><textarea id="pr-note" rows="2" placeholder="Дневник проекта: цель и первый шаг" class="w-full rounded-xl px-3 py-2 resize-none"></textarea><button type="button" id="pr-ok" class="w-full py-2 rounded-xl bg-accentSoft border border-accent/50 text-accent font-medium">Создать</button></div>',
             (box, close) => {
               box.querySelector('#m-close').onclick = close;
               box.querySelector('#pr-ok').onclick = () => {
@@ -1692,25 +1931,15 @@
             }
           );
         }
-        else if (action === 'quick-pct-menu') {
+        else if (action === 'add-pct-proj') {
           const b = state.branches.find(x => x.id === openBranchId);
           const p = b && (b.projects || []).find(x => x.id === id);
-          if (!b || !p) return;
-          openModal(
-            '<div class="flex items-center justify-between"><h2 class="text-sm font-semibold text-textMain">' + escapeHtml(p.name) + ' · ' + p.progress + '%</h2><button type="button" id="m-close" class="text-textMuted text-lg px-1">×</button></div>' +
-            '<div class="grid grid-cols-3 gap-2">' +
-              [5, 10, 15].map(step => '<button type="button" data-qstep="' + step + '" class="py-3 rounded-xl bg-accentSoft border border-accent/45 text-sm font-semibold text-accent">+' + step + '%</button>').join('') +
-            '</div>',
-            (box, close) => {
-              box.querySelector('#m-close').onclick = close;
-              box.querySelectorAll('[data-qstep]').forEach(btn => {
-                btn.onclick = () => {
-                  updateProjectProgress(b.id, p.id, p.progress + parseInt(btn.dataset.qstep, 10));
-                  close();
-                };
-              });
-            }
-          );
+          if (b && p) openAddPercentModal(b, p, false);
+        }
+        else if (action === 'add-pct-cond') {
+          const b = state.branches.find(x => x.id === openBranchId);
+          const c = b && (b.conditions || []).find(x => x.id === id);
+          if (b && c) openAddPercentModal(b, c, true);
         }
         else if (action === 'save-proj') {
           const sl = document.querySelector('[data-proj-slider="' + id + '"]');
@@ -1726,7 +1955,7 @@
           if (!b) return;
           openModal(
             '<div class="flex items-center justify-between"><h2 class="text-sm font-semibold text-textMain">Новое состояние</h2><button type="button" id="m-close" class="text-textMuted text-lg px-1">×</button></div>' +
-            '<div class="space-y-2.5 text-xs"><input id="cn-n" type="text" placeholder="Например: Спина" class="w-full rounded-xl px-3 py-2" /><textarea id="cn-note" rows="2" placeholder="Заметка" class="w-full rounded-xl px-3 py-2 resize-none"></textarea><button type="button" id="cn-ok" class="w-full py-2 rounded-xl bg-accentSoft border border-accent/50 text-accent font-medium">Добавить</button></div>',
+            '<div class="space-y-2.5 text-xs"><input id="cn-n" type="text" placeholder="Например: Восстановление спины" class="w-full rounded-xl px-3 py-2" /><textarea id="cn-note" rows="2" placeholder="Дневник состояния" class="w-full rounded-xl px-3 py-2 resize-none"></textarea><button type="button" id="cn-ok" class="w-full py-2 rounded-xl bg-accentSoft border border-accent/50 text-accent font-medium">Добавить</button></div>',
             (box, close) => {
               box.querySelector('#m-close').onclick = close;
               box.querySelector('#cn-ok').onclick = () => {
@@ -1784,6 +2013,8 @@
         else if (action === 'save-metrics') {
           state.profile.name = (document.getElementById('st-name').value || '').trim() || 'Участник';
           state.profile.age = parseInt(document.getElementById('st-age').value, 10) || '';
+          state.profile.ageGroup = document.getElementById('st-age-group').value;
+          state.profile.applyAgeToAllBranches = !!document.getElementById('st-age-all').checked;
           state.profile.heightCm = parseInt(document.getElementById('st-height').value, 10) || '';
           state.profile.weightKg = parseFloat(document.getElementById('st-weight').value) || '';
           state.profile.targetWeight = (document.getElementById('st-target').value || '').trim();
@@ -1802,7 +2033,7 @@
           unlockAch('backup_ok'); saveState();
           const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
-          const a = document.createElement('a'); a.href = url; a.download = 'enz-v5-backup-' + todayISO() + '.json'; a.click();
+          const a = document.createElement('a'); a.href = url; a.download = 'enz-v6-backup-' + todayISO() + '.json'; a.click();
           URL.revokeObjectURL(url); showToast('Бэкап сохранён');
         }
         else if (action === 'reset-data') {
@@ -1824,6 +2055,18 @@
       }
 
       document.addEventListener('DOMContentLoaded', function () {
+        const splash = document.getElementById('splash-screen');
+        const quoteEl = document.getElementById('splash-quote');
+        if (splash && quoteEl) {
+          quoteEl.textContent = SPLASH_QUOTES[Math.floor(Math.random() * SPLASH_QUOTES.length)];
+          const dismiss = () => {
+            splash.classList.add('opacity-0');
+            setTimeout(() => splash.classList.add('hidden'), 300);
+          };
+          splash.addEventListener('click', dismiss, { once: true });
+          setTimeout(dismiss, 1800);
+        }
+
         const main = document.getElementById('main');
         if (main) {
           main.addEventListener('click', handleAction);
@@ -1847,7 +2090,6 @@
           });
         }
 
-        // Полноэкранный граф: клики, zoom, pan (mouse + touch)
         const gOverlay = document.getElementById('graph-overlay');
         if (gOverlay) {
           gOverlay.addEventListener('click', handleAction);
