@@ -362,6 +362,28 @@
         return { graph: false, radar: true, weekChal: false, achievements: false, archive: true, scaleSec: false, taskArchive: true };
       }
 
+      function createEmptyState(theme) {
+        return {
+          schemaVersion: 9,
+          lastDayCheck: todayISO(),
+          theme: theme === 'light' ? 'light' : 'dark',
+          branchesView: 'grid',
+          frozen: false,
+          collapsed: defaultCollapsed(),
+          travel: { cities: [] },
+          profile: {
+            name: 'Участник', streak: 0, createdAt: todayISO(), age: '',
+            ageGroup: '25_30', activityMode: 'normal', ageCoeffAllSpheres: false,
+            heightCm: '', weightKg: '', targetWeight: '',
+            smokingStatus: 'Не указано', alcoholStance: 'Не указано'
+          },
+          branches: [],
+          challenges: [],
+          achievements: {},
+          logs: []
+        };
+      }
+
       function createDemoState() {
         return {
           schemaVersion: 9,
@@ -547,13 +569,16 @@
 
         let pctDeltaApplied = 0;
         let linkedProjectId = '';
-        if (t.linkedProjectId && (t.projectPctBonus || 0) > 0) {
+        let linkedProjectName = '';
+        const bonusPct = Math.max(0, Math.min(50, parseInt(t.projectPctBonus, 10) || 0));
+        if (t.linkedProjectId && bonusPct > 0) {
           const pr = (b.projects || []).find(p => p.id === t.linkedProjectId);
           if (pr) {
-            const prev = pr.progress || 0;
-            const nextPct = Math.min(100, prev + (parseInt(t.projectPctBonus, 10) || 0));
+            const prev = Math.max(0, Math.min(100, parseInt(pr.progress, 10) || 0));
+            const nextPct = Math.min(100, prev + bonusPct);
             pctDeltaApplied = nextPct - prev;
             linkedProjectId = pr.id;
+            linkedProjectName = pr.name;
             pr.progress = nextPct;
             if (nextPct >= 100) pr.completedDate = todayISO();
           }
@@ -570,7 +595,7 @@
         if (!wasBrToday) b.streak = (b.streak || 0) + 1;
         if (!wasAnyToday) state.profile.streak = (state.profile.streak || 0) + 1;
 
-        showToast('+' + earnedXp + ' XP' + (pctDeltaApplied > 0 ? ' · +' + pctDeltaApplied + '%' : ''));
+        showToast('+' + earnedXp + ' XP' + (pctDeltaApplied > 0 ? ' · +' + pctDeltaApplied + '% → ' + linkedProjectName : ''));
         checkAchievements(); saveState(); render();
       }
 
@@ -735,6 +760,8 @@
             box.querySelector('#tf-save').onclick = () => {
               const title = box.querySelector('#tf-title').value.trim();
               if (!title) return;
+              const linkedProjectId = box.querySelector('#tf-proj').value || '';
+              const rawBonus = parseInt(box.querySelector('#tf-pct').value, 10) || 0;
               const payload = {
                 title,
                 subBranchId: box.querySelector('#tf-sub').value || '',
@@ -744,8 +771,8 @@
                 reminderTime: box.querySelector('#tf-time').value || '',
                 xp: Math.max(5, parseInt(box.querySelector('#tf-xp').value, 10) || 40),
                 timesPerDay: parseInt(box.querySelector('#tf-times').value, 10) || 1,
-                linkedProjectId: box.querySelector('#tf-proj').value || '',
-                projectPctBonus: Math.max(0, Math.min(50, parseInt(box.querySelector('#tf-pct').value, 10) || 0))
+                linkedProjectId,
+                projectPctBonus: linkedProjectId ? Math.max(0, Math.min(50, rawBonus)) : 0
               };
               branch.tasks = branch.tasks || [];
               if (existingTask) Object.assign(existingTask, payload);
@@ -901,7 +928,7 @@
                 '<button type="button" data-action="add-direction" class="px-2 py-1 rounded-lg bg-accentSoft border border-accent/45 text-[10.5px] text-accent font-medium">+</button>' +
               '</div>' +
             '</div>' +
-            '<div class="' + (isGrid ? 'grid grid-cols-2 gap-2.5' : 'space-y-2') + '">' + itemsHtml + '</div>' +
+            '<div class="' + (isGrid ? 'grid grid-cols-2 gap-2.5' : 'space-y-2') + '">' + (itemsHtml || '<p class="col-span-2 text-xs text-textMuted px-1">Направлений пока нет. Нажми «+», чтобы добавить.</p>') + '</div>' +
             (branchesEditMode ? '<p class="text-[10px] text-textMuted px-1">Режим редактирования: меняй порядок стрелками ↑/↓ или перетаскиванием.</p>' : '') +
           '</section>' +
           '<section class="bg-card border border-border rounded-2xl px-4 py-3 space-y-2">' + sectionHeader('archive', 'Архив элементов (после 00:00)', archivedProjects.length + ' шт.') + (isCollapsed('archive') ? '' : '<div class="space-y-1.5 pt-1">' + archiveHtml + '</div>') + '</section>'
@@ -977,7 +1004,7 @@
       function renderJournalTab() {
         const rows = state.logs.slice(0, 40).map(l => {
           const b = state.branches.find(x => x.id === l.branchId);
-          return '<div class="p-3 flex items-start justify-between gap-2"><div class="min-w-0"><div class="text-[10px] text-textMuted">' + formatTime(l.timestamp) + ' · ' + escapeHtml(b ? b.name : 'Ветка') + '</div><div class="text-xs text-textMain">' + escapeHtml(l.title) + (l.xp > 0 ? ' · <span class="text-accent">+' + l.xp + ' XP</span>' : '') + '</div></div></div>';
+          return '<div class="p-3 flex items-start justify-between gap-2"><div class="min-w-0"><div class="text-[10px] text-textMuted">' + formatTime(l.timestamp) + ' · ' + escapeHtml(b ? b.name : 'Ветка') + '</div><div class="text-xs text-textMain">' + escapeHtml(l.title) + (l.xp > 0 ? ' · <span class="text-accent">+' + l.xp + ' XP</span>' : '') + (l.pctDeltaApplied > 0 ? ' · <span class="text-accent">+' + l.pctDeltaApplied + '%</span>' : '') + '</div></div></div>';
         }).join('') || '<p class="text-xs text-textMuted p-4">Журнал пуст.</p>';
         return '<section class="bg-card border border-border rounded-2xl divide-y divide-border/70">' + rows + '</section>';
       }
@@ -1182,11 +1209,12 @@
           const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'enz-v9-' + todayISO() + '.json'; a.click(); URL.revokeObjectURL(url);
         }
         else if (action === 'reset-data') {
-          openConfirmModal('Сбросить все данные?', 'Все ветки, задачи, журнал и достижения будут удалены. Начать заново с чистого профиля?', 'Сбросить всё', () => {
+          openConfirmModal('Сбросить все данные?', 'Все ветки, задачи, проекты, журнал и достижения будут удалены без восстановления. Начать с чистого профиля?', 'Сбросить всё', () => {
+            const themeToKeep = state.theme;
             try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
-            state = createDemoState();
-            saveState(); openBranchId = null; currentTab = 'profile';
-            render(); showToast('Данные сброшены');
+            state = createEmptyState(themeToKeep);
+            saveState(); openBranchId = null; branchesEditMode = false; currentTab = 'profile';
+            render(); showToast('Данные полностью сброшены');
           });
         }
       }
@@ -1209,6 +1237,7 @@
         document.getElementById('fab-log').addEventListener('click', () => {
           const b = state.branches.find(x => x.id === openBranchId) || state.branches[0];
           if (b) { openBranchId = b.id; currentTab = 'branches'; openTaskFormModal(b); }
+          else { currentTab = 'branches'; render(); showToast('Сначала добавь направление'); }
         });
         document.getElementById('modal-root').addEventListener('click', e => { if (e.target.id === 'modal-root') closeModal(); });
         document.getElementById('g-close').addEventListener('click', closeFullscreenGraph);
