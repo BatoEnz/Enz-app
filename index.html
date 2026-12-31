@@ -1,0 +1,1890 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ENZ — Life RPG v0.5</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            bg: '#0e1013',
+            card: '#161a1f',
+            surface: '#111419',
+            elevated: '#1d2229',
+            border: '#262c35',
+            textMain: '#eef1f5',
+            textSec: '#8c96a5',
+            textMuted: '#5e6673',
+            accent: '#7da2c9',
+            accentSoft: 'rgba(125, 162, 201, 0.14)',
+            danger: '#b8766a'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #0a0c0e;
+      color: #eef1f5;
+      font-family: 'Inter', system-ui, sans-serif;
+      overscroll-behavior-y: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    input, select, textarea {
+      background-color: #111419;
+      border: 1px solid #262c35;
+      color: #eef1f5;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: #7da2c9;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #262c35;
+      border: none;
+      padding: 0;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #7da2c9;
+      border: 2px solid #0e1013;
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #7da2c9;
+      border: 2px solid #0e1013;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-[#0a0c0e]">
+  <div id="app" class="w-full max-w-md min-h-screen bg-bg relative flex flex-col border-x border-border/70">
+    <!-- Верхний хедер -->
+    <header id="header" class="sticky top-0 z-20 h-12 bg-bg/95 backdrop-blur-md border-b border-border px-4 flex items-center justify-between"></header>
+
+    <!-- Основной контент -->
+    <main id="main" class="flex-1 overflow-y-auto no-scrollbar px-4 pt-4 pb-28 space-y-3.5"></main>
+
+    <!-- Нижняя навигация: 4 вкладки + кнопка "+" -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 bg-surface/95 backdrop-blur-md border-t border-border px-2 py-2 flex items-center justify-between">
+      <div class="flex items-center flex-1 justify-around">
+        <button type="button" data-tab="profile" class="nav-btn flex flex-col items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6"/></svg>
+          <span>Профиль</span>
+        </button>
+        <button type="button" data-tab="branches" class="nav-btn flex flex-col items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.3"/><circle cx="18" cy="6" r="2.3"/><circle cx="12" cy="18" r="2.3"/><path d="M8.3 6h7.4M7.2 8.2l3.6 7.5M16.8 8.2l-3.6 7.5"/></svg>
+          <span>Ветки</span>
+        </button>
+        <button type="button" data-tab="journal" class="nav-btn flex flex-col items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span>Журнал</span>
+        </button>
+        <button type="button" data-tab="settings" class="nav-btn flex flex-col items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          <span>Настройки</span>
+        </button>
+      </div>
+      <button id="fab-log" type="button" aria-label="Быстрое действие" class="ml-1 mr-1 w-11 h-11 rounded-xl bg-accentSoft border border-accent/45 text-accent flex items-center justify-center active:scale-95 transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </nav>
+
+    <!-- Модальное окно / шторка -->
+    <div id="modal-root" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75">
+      <div id="modal-box" class="w-full max-w-md bg-card border-t sm:border border-border rounded-t-2xl sm:rounded-2xl max-h-[90vh] overflow-y-auto no-scrollbar p-5 space-y-4"></div>
+    </div>
+
+    <!-- Полноэкранный граф (zoom/pan) -->
+    <div id="graph-overlay" class="hidden fixed inset-0 z-[52] bg-bg flex flex-col">
+      <div class="h-12 px-4 border-b border-border flex items-center justify-between bg-surface">
+        <span class="text-xs font-medium text-textMain">Граф направлений</span>
+        <div class="flex items-center gap-2">
+          <button type="button" id="g-zoom-out" class="w-8 h-8 rounded-lg bg-card border border-border text-textMain text-sm">−</button>
+          <button type="button" id="g-zoom-reset" class="px-2.5 h-8 rounded-lg bg-card border border-border text-[11px] text-textSec">100%</button>
+          <button type="button" id="g-zoom-in" class="w-8 h-8 rounded-lg bg-card border border-border text-textMain text-sm">+</button>
+          <button type="button" id="g-close" class="w-8 h-8 rounded-lg bg-card border border-border text-textSec text-base">×</button>
+        </div>
+      </div>
+      <div id="graph-viewport" class="flex-1 relative overflow-hidden touch-none select-none bg-[#0b0d10]">
+        <div id="graph-stage" class="absolute inset-0 flex items-center justify-center origin-center"></div>
+      </div>
+      <div class="px-4 py-2 border-t border-border bg-surface text-[10.5px] text-textMuted text-center">
+        Тяни поле для перемещения · Нажми на узел, чтобы открыть ветку
+      </div>
+    </div>
+
+    <!-- Мастер первоначальной настройки (Onboarding Wizard) -->
+    <div id="wizard-root" class="hidden fixed inset-0 z-[55] flex items-center justify-center bg-bg/95 backdrop-blur-sm p-4">
+      <div id="wizard-box" class="w-full max-w-md bg-card border border-border rounded-2xl max-h-[90vh] overflow-y-auto no-scrollbar p-5 space-y-4"></div>
+    </div>
+
+    <!-- Toast уведомление -->
+    <div id="toast" class="pointer-events-none fixed top-14 left-1/2 -translate-x-1/2 z-[65] max-w-sm px-4 py-2 rounded-xl bg-elevated border border-accent/40 text-xs text-textMain opacity-0 transition-opacity duration-200 shadow-lg"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // КОНСТАНТЫ И СПРАВОЧНИКИ
+      // =========================================================================
+      const STORAGE_KEY = 'enz_rpg_v5';
+
+      const DIRECTION_CATALOG = [
+        { key: 'sport', name: 'Спорт', icon: 'sport', desc: 'Тренировки, ММА, зал, бег' },
+        { key: 'learning', name: 'Обучение', icon: 'book', desc: 'Языки, 3D, книги, курсы' },
+        { key: 'projects', name: 'Проекты', icon: 'projects', desc: 'Личные проекты со шкалой %' },
+        { key: 'health', name: 'Здоровье', icon: 'heart', desc: 'Восстановление, сон, витамины' },
+        { key: 'creative', name: 'Творчество', icon: 'creative', desc: 'Гитара, рисование, дизайн' },
+        { key: 'finance', name: 'Финансы', icon: 'wallet', desc: 'Бюджет, резерв, цели' }
+      ];
+
+      // Контекстные рекомендации строго под каждую ветку
+      const TASK_RECOMMENDATIONS = {
+        health: [
+          { title: 'Сон: отбой до 23:30', xp: 40, freq: 'daily', timesPerDay: 1 },
+          { title: 'Приём витаминов', xp: 15, freq: 'daily', timesPerDay: 1 },
+          { title: 'Водный баланс (1.5–2 л)', xp: 15, freq: 'daily', timesPerDay: 1 },
+          { title: 'Мазь / обработка', xp: 15, freq: 'daily', timesPerDay: 2 },
+          { title: 'ЛФК / разминка для спины', xp: 40, freq: 'daily', timesPerDay: 1 },
+          { title: 'Приём лекарств по графику', xp: 15, freq: 'daily', timesPerDay: 1 }
+        ],
+        sport: [
+          { title: 'Основная тренировка', xp: 60, freq: 'weekly', timesPerDay: 1 },
+          { title: 'Разминка / растяжка (15 мин)', xp: 15, freq: 'daily', timesPerDay: 1 },
+          { title: 'Шаги / прогулка (30+ мин)', xp: 30, freq: 'daily', timesPerDay: 1 },
+          { title: 'Работа на технику', xp: 45, freq: 'weekly', timesPerDay: 1 }
+        ],
+        learning: [
+          { title: 'Чтение / теория (30 мин)', xp: 40, freq: 'daily', timesPerDay: 1 },
+          { title: 'Практика / упражнения (45 мин)', xp: 60, freq: 'daily', timesPerDay: 1 },
+          { title: 'Карточки / повторение (15 мин)', xp: 15, freq: 'daily', timesPerDay: 1 }
+        ],
+        projects: [
+          { title: 'Фокус-блок по проекту (60 мин)', xp: 60, freq: 'daily', timesPerDay: 1 },
+          { title: 'Закрыть подзадачу из плана', xp: 35, freq: 'daily', timesPerDay: 1 },
+          { title: 'Сверка следующего шага', xp: 15, freq: 'weekly', timesPerDay: 1 }
+        ],
+        creative: [
+          { title: 'Практика / этюд (30 мин)', xp: 40, freq: 'daily', timesPerDay: 1 },
+          { title: 'Разминка / техника (15 мин)', xp: 15, freq: 'daily', timesPerDay: 1 },
+          { title: 'Большая сессия (60+ мин)', xp: 60, freq: 'weekly', timesPerDay: 1 }
+        ],
+        finance: [
+          { title: 'Учёт расходов за день', xp: 15, freq: 'daily', timesPerDay: 1 },
+          { title: 'Еженедельная сверка бюджета', xp: 40, freq: 'weekly', timesPerDay: 1 },
+          { title: 'Пополнение резерва', xp: 60, freq: 'weekly', timesPerDay: 1 }
+        ]
+      };
+
+      const FREQ_LABELS = {
+        daily: 'Ежедневно',
+        weekdays: 'По будням',
+        weekly: 'N раз/нед',
+        once: 'Разовая'
+      };
+
+      const ACHIEVEMENT_DEFS = [
+        { id: 'first_step', title: 'Первый шаг', desc: 'Первая запись в журнале', icon: 'foot' },
+        { id: 'streak_7', title: 'Ритм 7', desc: 'Стрик 7 дней подряд', icon: 'pulse' },
+        { id: 'streak_30', title: 'Устойчивость', desc: 'Стрик 30 дней подряд', icon: 'shield' },
+        { id: 'streak_100', title: 'Фундамент', desc: 'Стрик 100 дней', icon: 'layers' },
+        { id: 'first_sub', title: 'Структура', desc: 'Создано поднаправление', icon: 'branch' },
+        { id: 'proj_start', title: 'В работе', desc: 'Создан проект с %', icon: 'projects' },
+        { id: 'proj_50', title: 'Экватор', desc: 'Проект достиг 50%', icon: 'compass' },
+        { id: 'proj_100', title: 'Архив 100%', desc: 'Проект завершён', icon: 'flag' },
+        { id: 'proj_rollback', title: 'Честный откат', desc: 'Откат % без штрафа XP', icon: 'repeat' },
+        { id: 'custom_dir', title: 'Свой вектор', desc: 'Своё направление', icon: 'plus' },
+        { id: 'custom_task', title: 'Своя рутина', desc: 'Создана личная задача', icon: 'check' },
+        { id: 'lvl_5', title: 'Уровень 5', desc: 'Общий уровень 5+', icon: 'award' },
+        { id: 'lvl_10', title: 'Уровень 10', desc: 'Общий уровень 10+', icon: 'star' },
+        { id: 'chal_week', title: 'Вызов недели', desc: 'Закрыт вызов недели', icon: 'calendar' },
+        { id: 'chal_month', title: 'Вызов месяца', desc: 'Закрыт вызов месяца', icon: 'grid' },
+        { id: 'chal_year', title: 'Вектор года', desc: 'Закрыт вызов года', icon: 'circle' },
+        { id: 'balance_3', title: 'Баланс 3', desc: '3+ активных ветки', icon: 'bars' },
+        { id: 'backup_ok', title: 'Сохранность', desc: 'Экспорт JSON', icon: 'shield' }
+      ];
+
+      // =========================================================================
+      // УТИЛИТЫ
+      // =========================================================================
+      function xpForNextLevel(lvl) {
+        return Math.round(100 * Math.pow(Math.max(1, lvl), 1.35));
+      }
+
+      function calcLevel(totalXp) {
+        let xp = Math.max(0, Math.floor(totalXp || 0));
+        let level = 1;
+        let needed = xpForNextLevel(level);
+        while (xp >= needed) {
+          xp -= needed;
+          level += 1;
+          needed = xpForNextLevel(level);
+        }
+        return { level, currentXp: xp, neededXp: needed, progress: Math.min(100, (xp / needed) * 100) };
+      }
+
+      function totalXpAll() {
+        return state.branches.reduce((sum, b) => sum + (b.xp || 0), 0);
+      }
+
+      function todayISO() {
+        return new Date().toISOString().slice(0, 10);
+      }
+
+      function daysAgoISO(days) {
+        const d = new Date();
+        d.setDate(d.getDate() - days);
+        return d.toISOString();
+      }
+
+      function formatShortDate(iso) {
+        if (!iso) return '';
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return String(iso);
+        return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
+      }
+
+      function formatTime(iso) {
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return '';
+        return d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function uid(prefix) {
+        return (prefix || 'id') + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Чистый, минималистичный геометрический логотип ENZ (~20px)
+      function enzLogoSvg() {
+        return (
+          '<svg width="64" height="20" viewBox="0 0 64 20" fill="none" xmlns="http://www.w3.org/2000/svg" class="block shrink-0" aria-label="ENZ">' +
+            '<rect x="1" y="1" width="62" height="18" rx="4" stroke="#262c35" stroke-width="1"/>' +
+            '<path d="M12 5.5H20.5M12 10H18.5M12 14.5H20.5M12 5.5V14.5" stroke="#eef1f5" stroke-width="1.8" stroke-linecap="square"/>' +
+            '<path d="M27.5 14.5V5.5L36.5 14.5V5.5" stroke="#eef1f5" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"/>' +
+            '<path d="M43.5 5.5H52L43.5 14.5H52" stroke="#7da2c9" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"/>' +
+          '</svg>'
+        );
+      }
+
+      function iconSvg(name, cls) {
+        const c = cls || 'w-5 h-5';
+        const paths = {
+          sport: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
+          book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 19a2.5 2.5 0 0 1 2.5-2.5H20"/>',
+          projects: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+          heart: '<path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9Z"/>',
+          wallet: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h3"/>',
+          creative: '<path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3Z"/>',
+          branch: '<circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="M8.2 6h7.6M7.5 8l3.2 7.5M16.5 8l-3.2 7.5"/>',
+          zap: '<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8Z"/>',
+          chevronDown: '<path d="M6 9l6 6 6-6"/>',
+          chevronLeft: '<path d="M15 6l-6 6 6 6"/>',
+          expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+          plus: '<path d="M12 5v14M5 12h14"/>',
+          check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+          archive: '<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M10 12h4"/>',
+          foot: '<path d="M8 14a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm8-4a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/><path d="M8 14V9a2 2 0 0 1 4 0v1"/>',
+          pulse: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
+          shield: '<path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3Z"/>',
+          layers: '<path d="M12 4l8 4-8 4-8-4 8-4Z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/>',
+          repeat: '<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>',
+          bars: '<path d="M6 18v-5M12 18V7M18 18v-8"/>',
+          compass: '<circle cx="12" cy="12" r="8"/><path d="M15 9l-2 4-4 2 2-4 4-2Z"/>',
+          flag: '<path d="M6 21V4h11l-2 4 2 4H6"/>',
+          award: '<circle cx="12" cy="9" r="5"/><path d="M9 13.5L8 21l4-2 4 2-1-7.5"/>',
+          grid: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+          calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+          star: '<path d="M12 3l2.5 5.5L20 9.5l-4 4 1 5.5-5-2.8L7 19l1-5.5-4-4 5.5-1L12 3Z"/>',
+          circle: '<circle cx="12" cy="12" r="6"/>'
+        };
+        return '<svg class="' + c + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + (paths[name] || paths.circle) + '</svg>';
+      }
+
+      // =========================================================================
+      // ДЕМО-СОСТОЯНИЕ (v0.5)
+      // =========================================================================
+      function defaultCollapsed() {
+        return { graph: false, radar: true, weekChal: false, achievements: false, archive: true, milestones: true };
+      }
+
+      function createDemoState() {
+        return {
+          schemaVersion: 5,
+          frozen: false,
+          collapsed: defaultCollapsed(),
+          profile: {
+            name: 'Максим',
+            streak: 6,
+            createdAt: '2026-12-01',
+            age: 27,
+            heightCm: 182,
+            weightKg: 84.0,
+            targetWeight: '80–83 кг',
+            smokingStatus: 'Не курю',
+            alcoholStance: 'Редко / по поводам'
+          },
+          branches: [
+            {
+              id: 'b_sport', key: 'sport', name: 'Спорт', icon: 'sport', xp: 480, streak: 4,
+              subBranches: [
+                { id: 'sb_mma', name: 'ММА' },
+                { id: 'sb_gym', name: 'Спортзал' }
+              ],
+              projects: [],
+              conditions: [],
+              tasks: [
+                { id: 't_sp_1', subBranchId: 'sb_mma', title: 'Тренировка ММА', xp: 60, freq: 'weekly', timesPerDay: 1, dueDate: '', count: 5 },
+                { id: 't_sp_2', subBranchId: 'sb_gym', title: 'Силовая в зале', xp: 60, freq: 'weekly', timesPerDay: 1, dueDate: '', count: 4 }
+              ],
+              milestones: [
+                { id: 'm_sp_1', type: 'once', title: '4 недели без пропусков', xp: 150, done: false, note: '' },
+                { id: 'm_sp_2', type: 'record', title: 'Личный рекорд', xp: 80, lastDate: '', history: [] },
+                { id: 'm_sp_3', type: 'contract', title: 'Годовой объём без травм', xp: 500, days: 360, status: 'idle', startedAt: null, fails: 0 }
+              ]
+            },
+            {
+              id: 'b_proj', key: 'projects', name: 'Проекты', icon: 'projects', xp: 260, streak: 3,
+              subBranches: [
+                { id: 'sb_3d', name: '3D-модели' }
+              ],
+              projects: [
+                { id: 'pr_gear', name: 'Шестерня (3D)', progress: 65, archived: false, note: 'Уточнить шаг зубьев и допуск под печать.' },
+                { id: 'pr_enz', name: 'Приложение ENZ', progress: 50, archived: false, note: 'Мобильный MVP v0.5, тест на iPhone.' },
+                { id: 'pr_done', name: 'Чертёж кронштейна', progress: 100, archived: true, note: 'Финальный экспорт в STL готов.' }
+              ],
+              conditions: [],
+              tasks: [
+                { id: 't_pr_1', subBranchId: 'sb_3d', title: 'Фокус-блок (60 мин)', xp: 60, freq: 'daily', timesPerDay: 1, dueDate: '', count: 3 }
+              ],
+              milestones: []
+            },
+            {
+              id: 'b_health', key: 'health', name: 'Здоровье', icon: 'heart', xp: 190, streak: 6,
+              subBranches: [
+                { id: 'sb_back', name: 'Спина' },
+                { id: 'sb_daily_h', name: 'Базовый режим' }
+              ],
+              projects: [],
+              // Для здоровья — "Состояние" БЕЗ начисления XP
+              conditions: [
+                { id: 'cn_back', name: 'Восстановление спины', progress: 70, note: 'После ЛФК и мази стало заметно легче.' }
+              ],
+              tasks: [
+                { id: 't_h_1', subBranchId: 'sb_back', title: 'Мазь для спины', xp: 15, freq: 'daily', timesPerDay: 2, dueDate: '', count: 8 },
+                { id: 't_h_2', subBranchId: 'sb_daily_h', title: 'Витамины после обеда', xp: 15, freq: 'daily', timesPerDay: 1, dueDate: '', count: 12 }
+              ],
+              milestones: []
+            },
+            {
+              id: 'b_creative', key: 'creative', name: 'Творчество', icon: 'creative', xp: 120, streak: 2,
+              subBranches: [
+                { id: 'sb_guitar', name: 'Гитара' }
+              ],
+              projects: [],
+              conditions: [],
+              tasks: [
+                { id: 't_cr_1', subBranchId: 'sb_guitar', title: 'Разминка и аккорды (25 мин)', xp: 40, freq: 'daily', timesPerDay: 1, dueDate: '', count: 3 }
+              ],
+              milestones: []
+            }
+          ],
+          challenges: [
+            { id: 'ch_week', scope: 'week', title: 'Выполнить 4 задачи за неделю', current: 2, target: 4, rewardXp: 100, done: false },
+            { id: 'ch_month', scope: 'month', title: 'Продвинуть любой проект на +25%', current: 15, target: 25, rewardXp: 250, done: false },
+            { id: 'ch_year', scope: 'year', title: 'Завершить 2 проекта на 100%', current: 1, target: 2, rewardXp: 800, done: false }
+          ],
+          achievements: {
+            first_step: '2026-12-01',
+            first_sub: '2026-12-02',
+            proj_start: '2026-12-04',
+            proj_50: '2026-12-18',
+            proj_100: '2026-12-22',
+            balance_3: '2026-12-01'
+          },
+          logs: [
+            { id: uid('log'), type: 'task', branchId: 'b_health', taskId: 't_h_1', title: 'Мазь для спины (1/2)', xp: 15, note: '', timestamp: daysAgoISO(0) },
+            { id: uid('log'), type: 'project', branchId: 'b_proj', projectId: 'pr_gear', title: 'Шестерня (3D): 55% → 65%', xp: 20, prevPct: 55, newPct: 65, note: 'Уточнил шаг зубьев', timestamp: daysAgoISO(1) },
+            { id: uid('log'), type: 'task', branchId: 'b_sport', taskId: 't_sp_1', title: 'Тренировка ММА', xp: 60, note: 'Спарринги', timestamp: daysAgoISO(1) }
+          ]
+        };
+      }
+
+      // =========================================================================
+      // СОСТОЯНИЕ И ХРАНИЛИЩЕ
+      // =========================================================================
+      let state = loadState();
+      let currentTab = 'profile';
+      let openBranchId = null;
+      let toastTimer = null;
+      let graphPan = { x: 0, y: 0, scale: 1 };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDemoState();
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.branches) || !parsed.profile) return createDemoState();
+          if (!parsed.collapsed) parsed.collapsed = defaultCollapsed();
+          return parsed;
+        } catch (e) {
+          return createDemoState();
+        }
+      }
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+
+      function isCollapsed(key) {
+        return !!(state.collapsed && state.collapsed[key]);
+      }
+
+      function toggleCollapse(key) {
+        if (!state.collapsed) state.collapsed = defaultCollapsed();
+        state.collapsed[key] = !state.collapsed[key];
+        saveState();
+        render();
+      }
+
+      function showToast(text) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = text;
+        el.classList.remove('opacity-0');
+        el.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.remove('opacity-100');
+          el.classList.add('opacity-0');
+        }, 2200);
+      }
+
+      // =========================================================================
+      // ЛОГИКА ЗАДАЧ, ПРОЕКТОВ, СОСТОЯНИЙ, ВЕХ И АЧИВОК
+      // =========================================================================
+      function getTaskTodayCount(taskId) {
+        const today = todayISO();
+        return state.logs.filter(l => l.type === 'task' && l.taskId === taskId && String(l.timestamp).slice(0, 10) === today).length;
+      }
+
+      function branchDoneToday(branchId) {
+        const today = todayISO();
+        return state.logs.some(l => l.branchId === branchId && String(l.timestamp).slice(0, 10) === today);
+      }
+
+      function unlockAch(id) {
+        if (!state.achievements[id]) {
+          state.achievements[id] = todayISO();
+          const def = ACHIEVEMENT_DEFS.find(a => a.id === id);
+          if (def) showToast('Достижение: ' + def.title);
+        }
+      }
+
+      function checkAchievements() {
+        if (state.logs.length > 0) unlockAch('first_step');
+        if ((state.profile.streak || 0) >= 7) unlockAch('streak_7');
+        if ((state.profile.streak || 0) >= 30) unlockAch('streak_30');
+        if ((state.profile.streak || 0) >= 100) unlockAch('streak_100');
+        if (state.branches.some(b => (b.subBranches || []).length > 0)) unlockAch('first_sub');
+        if (state.branches.length >= 3) unlockAch('balance_3');
+        const allPr = state.branches.flatMap(b => b.projects || []);
+        if (allPr.length > 0) unlockAch('proj_start');
+        if (allPr.some(p => p.progress >= 50)) unlockAch('proj_50');
+        if (allPr.some(p => p.progress >= 100)) unlockAch('proj_100');
+        if (state.branches.some(b => (b.tasks || []).length > 0)) unlockAch('custom_task');
+        const lvl = calcLevel(totalXpAll()).level;
+        if (lvl >= 5) unlockAch('lvl_5');
+        if (lvl >= 10) unlockAch('lvl_10');
+        if (state.challenges.some(c => c.scope === 'week' && c.done)) unlockAch('chal_week');
+        if (state.challenges.some(c => c.scope === 'month' && c.done)) unlockAch('chal_month');
+        if (state.challenges.some(c => c.scope === 'year' && c.done)) unlockAch('chal_year');
+      }
+
+      function completeTask(branchId, taskId) {
+        const b = state.branches.find(x => x.id === branchId);
+        const t = b && (b.tasks || []).find(x => x.id === taskId);
+        if (!b || !t) return;
+        const limit = Math.max(1, parseInt(t.timesPerDay, 10) || 1);
+        const doneToday = getTaskTodayCount(t.id);
+        if (doneToday >= limit) {
+          showToast('Дневной лимит достигнут (' + limit + '/' + limit + ')');
+          return;
+        }
+        const wasBrToday = branchDoneToday(b.id);
+        const wasAnyToday = state.logs.some(l => String(l.timestamp).slice(0, 10) === todayISO());
+        const nextNum = doneToday + 1;
+
+        state.logs.unshift({
+          id: uid('log'),
+          type: 'task',
+          branchId: b.id,
+          taskId: t.id,
+          title: limit > 1 ? t.title + ' (' + nextNum + '/' + limit + ')' : t.title,
+          xp: t.xp,
+          note: '',
+          timestamp: new Date().toISOString()
+        });
+
+        b.xp = (b.xp || 0) + t.xp;
+        t.count = (t.count || 0) + 1;
+        if (!wasBrToday) b.streak = (b.streak || 0) + 1;
+        if (!wasAnyToday) state.profile.streak = (state.profile.streak || 0) + 1;
+
+        const wCh = state.challenges.find(c => c.scope === 'week' && !c.done);
+        if (wCh) {
+          wCh.current = Math.min(wCh.target, wCh.current + 1);
+          if (wCh.current >= wCh.target) {
+            wCh.done = true;
+            b.xp += wCh.rewardXp;
+            showToast('Вызов недели выполнен (+' + wCh.rewardXp + ' XP)');
+          }
+        }
+        showToast('+' + t.xp + ' XP · ' + b.name);
+        checkAchievements();
+        saveState();
+        render();
+      }
+
+      function updateProjectProgress(branchId, projectId, newPct) {
+        const b = state.branches.find(x => x.id === branchId);
+        const p = b && (b.projects || []).find(x => x.id === projectId);
+        if (!b || !p) return;
+        const clamped = Math.max(0, Math.min(100, Math.round(newPct)));
+        const prev = p.progress || 0;
+        if (clamped === prev) { showToast('Прогресс не изменился'); return; }
+        const delta = clamped - prev;
+        const earnedXp = delta > 0 ? delta * 2 : 0;
+
+        p.progress = clamped;
+        b.xp = (b.xp || 0) + earnedXp;
+
+        if (clamped === 100) {
+          p.archived = true;
+          showToast('Проект завершён и перенесён в Архив (+' + earnedXp + ' XP)');
+        } else if (delta > 0) {
+          showToast('+' + delta + '% · +' + earnedXp + ' XP');
+        } else {
+          unlockAch('proj_rollback');
+          showToast('Прогресс: ' + clamped + '% (XP без штрафа)');
+        }
+
+        state.logs.unshift({
+          id: uid('log'),
+          type: 'project',
+          branchId: b.id,
+          projectId: p.id,
+          title: p.name + ': ' + prev + '% → ' + clamped + '%',
+          xp: earnedXp,
+          prevPct: prev,
+          newPct: clamped,
+          note: delta < 0 ? 'Корректировка / откат без штрафа' : '',
+          timestamp: new Date().toISOString()
+        });
+
+        if (delta > 0) {
+          const mCh = state.challenges.find(c => c.scope === 'month' && !c.done);
+          if (mCh) {
+            mCh.current = Math.min(mCh.target, mCh.current + delta);
+            if (mCh.current >= mCh.target) {
+              mCh.done = true;
+              b.xp += mCh.rewardXp;
+            }
+          }
+        }
+        if (prev < 100 && clamped === 100) {
+          const yCh = state.challenges.find(c => c.scope === 'year' && !c.done);
+          if (yCh) {
+            yCh.current = Math.min(yCh.target, yCh.current + 1);
+            if (yCh.current >= yCh.target) { yCh.done = true; b.xp += yCh.rewardXp; }
+          }
+        }
+        checkAchievements();
+        saveState();
+        render();
+      }
+
+      // Обновление "Состояние" в Здоровье (БЕЗ XP)
+      function updateCondition(branchId, condId, newPct) {
+        const b = state.branches.find(x => x.id === branchId);
+        const c = b && (b.conditions || []).find(x => x.id === condId);
+        if (!b || !c) return;
+        const clamped = Math.max(0, Math.min(100, Math.round(newPct)));
+        const prev = c.progress || 0;
+        if (clamped === prev) return;
+        c.progress = clamped;
+        state.logs.unshift({
+          id: uid('log'),
+          type: 'condition',
+          branchId: b.id,
+          condId: c.id,
+          title: 'Состояние «' + c.name + '»: ' + prev + '% → ' + clamped + '%',
+          xp: 0,
+          prevPct: prev,
+          newPct: clamped,
+          note: 'Без начисления XP',
+          timestamp: new Date().toISOString()
+        });
+        saveState();
+        render();
+        showToast('Состояние обновлено: ' + clamped + '% (без XP)');
+      }
+
+      function undoLogEntry(logId) {
+        const idx = state.logs.findIndex(l => l.id === logId);
+        if (idx === -1) return;
+        const entry = state.logs[idx];
+        const b = state.branches.find(x => x.id === entry.branchId);
+        const entryDay = String(entry.timestamp).slice(0, 10);
+        state.logs.splice(idx, 1);
+
+        if (b) {
+          if (entry.type === 'task') {
+            b.xp = Math.max(0, (b.xp || 0) - (entry.xp || 0));
+            const t = (b.tasks || []).find(x => x.id === entry.taskId);
+            if (t) t.count = Math.max(0, (t.count || 0) - 1);
+            if (entryDay === todayISO() && !branchDoneToday(b.id)) b.streak = Math.max(0, (b.streak || 0) - 1);
+          } else if (entry.type === 'project') {
+            if (entry.xp > 0) b.xp = Math.max(0, (b.xp || 0) - entry.xp);
+            const p = (b.projects || []).find(x => x.id === entry.projectId);
+            if (p && typeof entry.prevPct === 'number') {
+              p.progress = entry.prevPct;
+              if (p.progress < 100) p.archived = false;
+            }
+          } else if (entry.type === 'condition') {
+            const c = (b.conditions || []).find(x => x.id === entry.condId);
+            if (c && typeof entry.prevPct === 'number') c.progress = entry.prevPct;
+          } else if (entry.type === 'milestone') {
+            b.xp = Math.max(0, (b.xp || 0) - (entry.xp || 0));
+            const m = (b.milestones || []).find(x => x.id === entry.milestoneId);
+            if (m && m.type === 'once') m.done = false;
+          }
+        }
+        if (entryDay === todayISO() && !state.logs.some(l => String(l.timestamp).slice(0, 10) === todayISO())) {
+          state.profile.streak = Math.max(0, (state.profile.streak || 0) - 1);
+        }
+        saveState();
+        render();
+        showToast('Запись отменена');
+      }
+
+      // =========================================================================
+      // МОДАЛЬНЫЕ ОКНА
+      // =========================================================================
+      function openModal(html, onBind) {
+        const root = document.getElementById('modal-root');
+        const box = document.getElementById('modal-box');
+        if (!root || !box) return;
+        box.innerHTML = html;
+        root.classList.remove('hidden');
+        if (typeof onBind === 'function') onBind(box, closeModal);
+      }
+
+      function closeModal() {
+        const root = document.getElementById('modal-root');
+        if (root) root.classList.add('hidden');
+      }
+
+      // =========================================================================
+      // ГРАФ СВЯЗЕЙ (OBSIDIAN) + ПОЛНОЭКРАННЫЙ РЕЖИМ (ZOOM / PAN)
+      // =========================================================================
+      function buildObsidianGraphSvg(large) {
+        const w = large ? 560 : 360;
+        const h = large ? 560 : 275;
+        const cx = w / 2;
+        const cy = h / 2;
+        const branches = state.branches;
+        const n = branches.length;
+        const centerLabel = (state.profile.name || 'Я').toUpperCase().slice(0, 10);
+
+        if (n === 0) {
+          return '<div class="py-8 text-center text-xs text-textMuted">Добавь направление в «Ветках», чтобы увидеть граф.</div>';
+        }
+
+        const primaryR = large ? (n <= 2 ? 125 : 145) : (n <= 2 ? 75 : 85);
+        let lines = '';
+        let nodes = '';
+
+        branches.forEach((b, i) => {
+          const angle = -Math.PI / 2 + (i * Math.PI * 2) / n;
+          const bx = cx + Math.cos(angle) * primaryR;
+          const by = cy + Math.sin(angle) * primaryR;
+          lines += '<line x1="' + cx + '" y1="' + cy + '" x2="' + bx.toFixed(1) + '" y2="' + by.toFixed(1) + '" stroke="#2c3542" stroke-width="' + (large ? 1.6 : 1.3) + '"/>';
+
+          const children = [];
+          (b.subBranches || []).forEach(sb => children.push({ type: 'sub', label: sb.name }));
+          (b.projects || []).filter(p => !p.archived).forEach(pr => children.push({ type: 'proj', label: pr.name.split(' ')[0] + ' ' + pr.progress + '%' }));
+          (b.conditions || []).forEach(cn => children.push({ type: 'cond', label: cn.name.split(' ')[0] + ' ' + cn.progress + '%' }));
+
+          const shown = large ? children : children.slice(0, 3);
+          shown.forEach((ch, j) => {
+            const spread = shown.length === 1 ? 0 : (j - (shown.length - 1) / 2) * (large ? 0.36 : 0.45);
+            const cAngle = angle + spread;
+            const cr = large ? 76 : 48;
+            const lx = bx + Math.cos(cAngle) * cr;
+            const ly = by + Math.sin(cAngle) * cr;
+            lines += '<line x1="' + bx.toFixed(1) + '" y1="' + by.toFixed(1) + '" x2="' + lx.toFixed(1) + '" y2="' + ly.toFixed(1) + '" stroke="#262c35" stroke-width="1"/>';
+            const fill = ch.type === 'proj' ? '#7da2c9' : (ch.type === 'cond' ? '#8c96a5' : '#4a5565');
+            nodes +=
+              '<g class="cursor-pointer" data-action="graph-node" data-branch="' + escapeHtml(b.id) + '">' +
+                '<circle cx="' + lx.toFixed(1) + '" cy="' + ly.toFixed(1) + '" r="' + (large ? 6 : 4.5) + '" fill="' + fill + '" stroke="#0e1013" stroke-width="1"/>' +
+                '<text x="' + lx.toFixed(1) + '" y="' + (ly + (large ? 16 : 12)).toFixed(1) + '" fill="#8c96a5" font-size="' + (large ? 10.5 : 8.5) + '" text-anchor="middle">' + escapeHtml(ch.label.slice(0, 16)) + '</text>' +
+              '</g>';
+          });
+
+          const shortName = b.name.length > 13 ? b.name.slice(0, 12) + '…' : b.name;
+          nodes +=
+            '<g class="cursor-pointer" data-action="graph-node" data-branch="' + escapeHtml(b.id) + '">' +
+              '<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="' + (large ? 12 : 9) + '" fill="#1d2229" stroke="#7da2c9" stroke-width="1.5"/>' +
+              '<text x="' + bx.toFixed(1) + '" y="' + (by - (large ? 17 : 13)).toFixed(1) + '" fill="#eef1f5" font-size="' + (large ? 11.5 : 9.5) + '" font-weight="500" text-anchor="middle">' + escapeHtml(shortName) + '</text>' +
+            '</g>';
+        });
+
+        const centerNode =
+          '<g class="cursor-pointer" data-action="open-settings">' +
+            '<circle cx="' + cx + '" cy="' + cy + '" r="' + (large ? 30 : 22) + '" fill="#161a1f" stroke="#eef1f5" stroke-width="1.5"/>' +
+            '<text x="' + cx + '" y="' + (cy + 3.5) + '" fill="#eef1f5" font-size="' + (large ? 11.5 : 9) + '" font-weight="600" text-anchor="middle">' + escapeHtml(centerLabel) + '</text>' +
+          '</g>';
+
+        return '<svg viewBox="0 0 ' + w + ' ' + h + '" class="' + (large ? 'w-[540px] h-[540px]' : 'w-full h-auto') + ' select-none">' + lines + nodes + centerNode + '</svg>';
+      }
+
+      function applyGraphTransform() {
+        const stage = document.getElementById('graph-stage');
+        if (!stage) return;
+        stage.style.transform = 'translate(' + graphPan.x + 'px, ' + graphPan.y + 'px) scale(' + graphPan.scale + ')';
+        const resetBtn = document.getElementById('g-zoom-reset');
+        if (resetBtn) resetBtn.textContent = Math.round(graphPan.scale * 100) + '%';
+      }
+
+      function openFullscreenGraph() {
+        graphPan = { x: 0, y: 0, scale: 1 };
+        const overlay = document.getElementById('graph-overlay');
+        const stage = document.getElementById('graph-stage');
+        if (!overlay || !stage) return;
+        stage.innerHTML = buildObsidianGraphSvg(true);
+        applyGraphTransform();
+        overlay.classList.remove('hidden');
+      }
+
+      function closeFullscreenGraph() {
+        const overlay = document.getElementById('graph-overlay');
+        if (overlay) overlay.classList.add('hidden');
+      }
+
+      function buildRadarSvg() {
+        const list = state.branches.slice(0, 6);
+        if (list.length < 3) return '';
+        const size = 190, cx = 95, cy = 95, maxR = 60;
+        const maxLvl = Math.max(5, ...list.map(b => calcLevel(b.xp).level));
+        const step = (Math.PI * 2) / list.length;
+
+        const rings = [0.33, 0.66, 1].map(s => {
+          const pts = list.map((_, i) => {
+            const a = -Math.PI / 2 + i * step;
+            return (cx + Math.cos(a) * maxR * s).toFixed(1) + ',' + (cy + Math.sin(a) * maxR * s).toFixed(1);
+          }).join(' ');
+          return '<polygon points="' + pts + '" fill="none" stroke="#262c35" stroke-width="1"/>';
+        }).join('');
+
+        const axes = list.map((_, i) => {
+          const a = -Math.PI / 2 + i * step;
+          return '<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + Math.cos(a) * maxR).toFixed(1) + '" y2="' + (cy + Math.sin(a) * maxR).toFixed(1) + '" stroke="#262c35" stroke-width="1"/>';
+        }).join('');
+
+        const dataPts = list.map((b, i) => {
+          const r = Math.max(10, (calcLevel(b.xp).level / maxLvl) * maxR);
+          const a = -Math.PI / 2 + i * step;
+          return (cx + Math.cos(a) * r).toFixed(1) + ',' + (cy + Math.sin(a) * r).toFixed(1);
+        }).join(' ');
+
+        const labels = list.map((b, i) => {
+          const a = -Math.PI / 2 + i * step;
+          const lx = cx + Math.cos(a) * (maxR + 18);
+          const ly = cy + Math.sin(a) * (maxR + 16);
+          return '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" fill="#8c96a5" font-size="8.5" text-anchor="middle" dominant-baseline="middle">' + escapeHtml(b.name.split(' ')[0]) + '</text>';
+        }).join('');
+
+        return '<svg viewBox="0 0 ' + size + ' ' + size + '" class="w-44 h-44 mx-auto">' + rings + axes + '<polygon points="' + dataPts + '" fill="rgba(125,162,201,0.22)" stroke="#7da2c9" stroke-width="1.5"/>' + labels + '</svg>';
+      }
+
+      function sectionHeader(key, title, meta) {
+        const closed = isCollapsed(key);
+        return (
+          '<button type="button" data-action="toggle-col" data-key="' + key + '" class="w-full flex items-center justify-between py-0.5 text-left">' +
+            '<span class="text-[11px] font-medium uppercase tracking-wider text-textMuted">' + title + '</span>' +
+            '<div class="flex items-center gap-2">' +
+              (meta ? '<span class="text-[11px] text-textSec">' + meta + '</span>' : '') +
+              '<span class="text-textMuted transition-transform duration-150 inline-flex ' + (closed ? '-rotate-90' : '') + '">' + iconSvg('chevronDown', 'w-4 h-4') + '</span>' +
+            '</div>' +
+          '</button>'
+        );
+      }
+
+      // =========================================================================
+      // РЕНДЕР ХЕДЕРА И НАВИГАЦИИ
+      // =========================================================================
+      function renderHeader() {
+        const el = document.getElementById('header');
+        if (!el) return;
+        const lvl = calcLevel(totalXpAll()).level;
+        el.innerHTML =
+          '<div class="flex items-center">' + enzLogoSvg() + '</div>' +
+          '<div class="flex items-center gap-2">' +
+            '<span class="text-[11px] text-textSec">Ур. ' + lvl + '</span>' +
+            '<div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-card border border-border text-[11px] text-textMain">' +
+              iconSvg('zap', 'w-3 h-3 text-accent') +
+              '<span>' + (state.profile.streak || 0) + ' дн.</span>' +
+            '</div>' +
+          '</div>';
+      }
+
+      function renderNav() {
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const active = btn.dataset.tab === currentTab;
+          btn.classList.toggle('text-accent', active);
+          btn.classList.toggle('text-textMuted', !active);
+        });
+      }
+
+      // =========================================================================
+      // ВКЛАДКА 1: ПРОФИЛЬ
+      // =========================================================================
+      function renderProfileTab() {
+        const p = state.profile;
+        const totXp = totalXpAll();
+        const lvlInfo = calcLevel(totXp);
+        const weekCh = state.challenges.find(c => c.scope === 'week');
+        const unlockedCount = Object.keys(state.achievements).length;
+
+        const achHtml = ACHIEVEMENT_DEFS.map(a => {
+          const dt = state.achievements[a.id];
+          return (
+            '<div class="p-2 rounded-xl border text-center flex flex-col items-center justify-center gap-1 ' +
+              (dt ? 'bg-accentSoft/40 border-accent/45 text-accent' : 'bg-surface border-border/60 text-textMuted opacity-55') + '" title="' + escapeHtml(a.desc) + '">' +
+              iconSvg(a.icon, 'w-4 h-4') +
+              '<div class="text-[9.5px] leading-tight text-textMain/90">' + escapeHtml(a.title) + '</div>' +
+              (dt ? '<div class="text-[8.5px] text-textMuted">' + formatShortDate(dt) + '</div>' : '') +
+            '</div>'
+          );
+        }).join('');
+
+        return (
+          '<section class="bg-card border border-border rounded-2xl p-4 space-y-2.5">' +
+            '<div class="flex items-baseline justify-between gap-2">' +
+              '<div>' +
+                '<h1 class="text-lg font-semibold text-textMain">' + escapeHtml(p.name) + '</h1>' +
+                '<p class="text-xs text-textSec">Уровень ' + lvlInfo.level + ' · ' + state.branches.length + ' направл.</p>' +
+              '</div>' +
+              '<div class="text-right text-[11px] text-textMuted">' +
+                '<div>' + totXp + ' XP</div>' +
+                '<div class="text-accent">' + (p.streak || 0) + ' дн. подряд</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="h-1.5 w-full bg-surface rounded-full overflow-hidden">' +
+              '<div class="h-full bg-accent rounded-full" style="width:' + lvlInfo.progress.toFixed(1) + '%"></div>' +
+            '</div>' +
+            '<div class="text-[10.5px] text-textMuted">' + lvlInfo.currentXp + ' / ' + lvlInfo.neededXp + ' XP до уровня ' + (lvlInfo.level + 1) + '</div>' +
+          '</section>' +
+
+          // Граф связей + кнопка "На весь экран"
+          '<section class="bg-card border border-border rounded-2xl px-4 py-3 space-y-2">' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<button type="button" data-action="toggle-col" data-key="graph" class="flex items-center gap-2 text-left">' +
+                '<span class="text-[11px] font-medium uppercase tracking-wider text-textMuted">Граф направлений</span>' +
+                '<span class="text-textMuted inline-flex transition-transform ' + (isCollapsed('graph') ? '-rotate-90' : '') + '">' + iconSvg('chevronDown', 'w-4 h-4') + '</span>' +
+              '</button>' +
+              '<button type="button" data-action="expand-graph" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface border border-border text-[10.5px] text-textSec hover:text-accent">' +
+                iconSvg('expand', 'w-3 h-3') + '<span>На весь экран</span>' +
+              '</button>' +
+            '</div>' +
+            (isCollapsed('graph') ? '' : buildObsidianGraphSvg(false)) +
+          '</section>' +
+
+          (state.branches.length >= 3 ? (
+            '<section class="bg-card border border-border rounded-2xl px-4 py-3 space-y-2">' +
+              sectionHeader('radar', 'Баланс (Радар)') +
+              (isCollapsed('radar') ? '' : buildRadarSvg()) +
+            '</section>'
+          ) : '') +
+
+          (weekCh ? (
+            '<section class="bg-card border border-border rounded-2xl px-4 py-3 space-y-2">' +
+              sectionHeader('weekChal', 'Вызов недели', weekCh.current + '/' + weekCh.target) +
+              (isCollapsed('weekChal') ? '' : (
+                '<div class="space-y-1.5 pt-1">' +
+                  '<p class="text-xs text-textSec">' + escapeHtml(weekCh.title) + ' · <span class="text-accent">+' + weekCh.rewardXp + ' XP</span></p>' +
+                  '<div class="h-1 w-full bg-surface rounded-full overflow-hidden"><div class="h-full bg-accent rounded-full" style="width:' + Math.min(100, (weekCh.current / weekCh.target) * 100) + '%"></div></div>' +
+                '</div>'
+              )) +
+            '</section>'
+          ) : '') +
+
+          // Достижения (18 ачивок) — перенесены в Профиль
+          '<section class="bg-card border border-border rounded-2xl px-4 py-3 space-y-2.5">' +
+            sectionHeader('achievements', 'Достижения', unlockedCount + ' / ' + ACHIEVEMENT_DEFS.length) +
+            (isCollapsed('achievements') ? '' : '<div class="grid grid-cols-3 gap-2 pt-1">' + achHtml + '</div>') +
+          '</section>'
+        );
+      }
+
+      // =========================================================================
+      // ВКЛАДКА 2: ВЕТКИ + ПОДНАПРАВЛЕНИЯ + ПРОЕКТЫ/СОСТОЯНИЕ + АРХИВ
+      // =========================================================================
+      function renderBranchesTab() {
+        if (openBranchId) {
+          const b = state.branches.find(x => x.id === openBranchId);
+          if (b) return renderBranchDetail(b);
+          openBranchId = null;
+        }
+
+        const tiles = state.branches.map(b => {
+          const info = calcLevel(b.xp);
+          const subCount = (b.subBranches || []).length;
+          return (
+            '<button type="button" data-action="open-branch" data-id="' + escapeHtml(b.id) + '" class="bg-card hover:bg-elevated border border-border rounded-2xl p-3.5 text-left flex flex-col gap-2.5 active:scale-[0.98] transition">' +
+              '<div class="flex items-center justify-between">' +
+                '<div class="w-9 h-9 rounded-xl bg-surface border border-border flex items-center justify-center text-accent">' + iconSvg(b.icon || 'circle', 'w-4 h-4') + '</div>' +
+                '<span class="inline-flex items-center gap-0.5 text-[10.5px] text-textSec">' + iconSvg('zap', 'w-3 h-3 text-accent') + (b.streak || 0) + '</span>' +
+              '</div>' +
+              '<div>' +
+                '<div class="text-xs font-medium text-textMain truncate">' + escapeHtml(b.name) + '</div>' +
+                '<div class="text-[10.5px] text-textMuted mt-0.5">Ур. ' + info.level + (subCount ? ' · ' + subCount + ' подн.' : '') + '</div>' +
+              '</div>' +
+              '<div class="h-1 w-full bg-surface rounded-full overflow-hidden"><div class="h-full bg-accent rounded-full" style="width:' + info.progress.toFixed(1) + '%"></div></div>' +
+            '</button>'
+          );
+        }).join('');
+
+        // Архив завершённых проектов (100%)
+        const archivedProjects = [];
+        state.branches.forEach(b => {
+          (b.projects || []).filter(p => p.archived).forEach(p => archivedProjects.push({ branch: b, project: p }));
+        });
+
+        const archiveHtml = archivedProjects.map(item =>
+          '<div class="p-3 rounded-xl bg-surface border border-border/80 flex items-start justify-between gap-2">' +
+            '<div class="min-w-0">' +
+              '<div class="text-xs text-textMain font-medium">' + escapeHtml(item.project.name) + ' · <span class="text-accent">100%</span></div>' +
+              '<div class="text-[10.5px] text-textMuted">' + escapeHtml(item.branch.name) + '</div>' +
+              (item.project.note ? '<div class="text-[11px] text-textSec mt-1">' + escapeHtml(item.project.note) + '</div>' : '') +
+            '</div>' +
+            '<button type="button" data-action="restore-proj" data-branch="' + escapeHtml(item.branch.id) + '" data-id="' + escapeHtml(item.project.id) + '" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-card border border-border text-[10.5px] text-textSec hover:text-accent">Вернуть</button>' +
+          '</div>'
+        ).join('') || '<p class="text-[11px] text-textMuted">Завершённые на 100% проекты будут появляться здесь.</p>';
+
+        return (
+          '<section class="space-y-2.5">' +
+            '<div class="flex items-center justify-between px-1">' +
+              '<h2 class="text-[11px] font-medium uppercase tracking-wider text-textMuted">Мои направления</h2>' +
+              '<span class="text-[11px] text-textMuted">' + state.branches.length + ' шт.</span>' +
+            '</div>' +
+            '<div class="grid grid-cols-2 gap-2.5">' +
+              tiles +
+              '<button type="button" data-action="add-direction" class="bg-surface/60 hover:bg-elevated border border-dashed border-border rounded-2xl p-3.5 flex flex-col items-center justify-center gap-1.5 text-textMuted hover:text-accent transition min-h-[112px]">' +
+                iconSvg('plus', 'w-5 h-5') +
+                '<span class="text-[11px]">Добавить ветку</span>' +
+              '</button>' +
+            '</div>' +
+          '</section>' +
+
+          '<section class="bg-card border border-border rounded-2xl px-4 py-3 space-y-2.5">' +
+            sectionHeader('archive', 'Архив проектов', archivedProjects.length + ' шт.') +
+            (isCollapsed('archive') ? '' : '<div class="space-y-2 pt-1">' + archiveHtml + '</div>') +
+          '</section>'
+        );
+      }
+
+      function renderTaskRow(b, t) {
+        const limit = Math.max(1, parseInt(t.timesPerDay, 10) || 1);
+        const doneToday = getTaskTodayCount(t.id);
+        const locked = doneToday >= limit;
+        const meta = ['+' + t.xp + ' XP', FREQ_LABELS[t.freq] || 'Ежедневно'];
+        if (limit > 1) meta.push(doneToday + '/' + limit + ' в день');
+        if (t.dueDate) meta.push('до ' + formatShortDate(t.dueDate));
+
+        return (
+          '<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-surface border border-border/80">' +
+            '<div class="min-w-0">' +
+              '<div class="text-xs font-medium ' + (locked ? 'text-textSec' : 'text-textMain') + '">' + escapeHtml(t.title) + '</div>' +
+              '<div class="text-[10.5px] text-textMuted mt-0.5">' + meta.join(' · ') + '</div>' +
+            '</div>' +
+            '<button type="button" data-action="do-task" data-id="' + escapeHtml(t.id) + '" ' + (locked ? 'disabled' : '') + ' class="shrink-0 px-2.5 py-1.5 rounded-lg border text-[11px] font-medium transition ' +
+              (locked ? 'bg-card border-border/60 text-accent cursor-not-allowed' : 'bg-accentSoft border-accent/45 text-accent active:scale-95') + '">' +
+              (locked ? 'Готово' : '+ Отметить') +
+            '</button>' +
+          '</div>'
+        );
+      }
+
+      function renderBranchDetail(b) {
+        const info = calcLevel(b.xp);
+        const isHealth = b.key === 'health';
+
+        // Иерархия: Поднаправление -> его задачи
+        const subBlocks = (b.subBranches || []).map(sb => {
+          const sbTasks = (b.tasks || []).filter(t => t.subBranchId === sb.id);
+          return (
+            '<div class="p-3 rounded-xl bg-surface/60 border border-border space-y-2">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<div class="flex items-center gap-2">' +
+                  '<span class="w-1.5 h-1.5 rounded-full bg-accent"></span>' +
+                  '<span class="text-xs font-medium text-textMain">' + escapeHtml(sb.name) + '</span>' +
+                '</div>' +
+                '<div class="flex items-center gap-2">' +
+                  '<button type="button" data-action="add-task" data-sub="' + escapeHtml(sb.id) + '" class="text-[10.5px] text-accent">+ Задача</button>' +
+                  '<button type="button" data-action="del-sub" data-id="' + escapeHtml(sb.id) + '" class="text-textMuted hover:text-danger text-xs leading-none">×</button>' +
+                '</div>' +
+              '</div>' +
+              (sbTasks.length ? '<div class="space-y-1.5">' + sbTasks.map(t => renderTaskRow(b, t)).join('') + '</div>' : '<p class="text-[10.5px] text-textMuted">Задач пока нет. Нажми «+ Задача».</p>') +
+            '</div>'
+          );
+        }).join('');
+
+        const unassignedTasks = (b.tasks || []).filter(t => !t.subBranchId || !(b.subBranches || []).some(s => s.id === t.subBranchId));
+
+        // Блок "Состояние" (только для Здоровья, без XP) или "Проекты" (с +5/+10/+15% и заметками)
+        let progressSection = '';
+        if (isHealth) {
+          const condHtml = (b.conditions || []).map(cn =>
+            '<div class="p-3 rounded-xl bg-surface border border-border/80 space-y-2.5">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<span class="text-xs font-medium text-textMain">' + escapeHtml(cn.name) + '</span>' +
+                '<span id="cn-lbl-' + escapeHtml(cn.id) + '" class="text-xs font-semibold text-accent">' + cn.progress + '%</span>' +
+              '</div>' +
+              '<input type="range" min="0" max="100" value="' + cn.progress + '" data-cond-slider="' + escapeHtml(cn.id) + '" class="w-full" />' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<span class="text-[10px] text-textMuted">Спокойный индикатор · без XP</span>' +
+                '<button type="button" data-action="save-cond" data-id="' + escapeHtml(cn.id) + '" class="px-2.5 py-1 rounded-lg bg-card border border-border text-[10.5px] text-textMain">Сохранить</button>' +
+              '</div>' +
+              '<textarea data-cond-note="' + escapeHtml(cn.id) + '" rows="2" placeholder="Заметка к состоянию..." class="w-full rounded-lg px-2.5 py-1.5 text-[11px] resize-none">' + escapeHtml(cn.note || '') + '</textarea>' +
+            '</div>'
+          ).join('') || '<p class="text-[11px] text-textMuted">Добавь индикатор восстановления (например, «Спина»).</p>';
+
+          progressSection =
+            '<section class="bg-card border border-border rounded-2xl p-4 space-y-2.5">' +
+              '<div class="flex items-center justify-between">' +
+                '<h3 class="text-[11px] font-medium uppercase tracking-wider text-textMuted">Состояние</h3>' +
+                '<button type="button" data-action="add-cond" class="text-[11px] text-accent">+ Состояние</button>' +
+              '</div>' +
+              '<div class="space-y-2">' + condHtml + '</div>' +
+            '</section>';
+        } else {
+          const activeProjs = (b.projects || []).filter(p => !p.archived);
+          const prHtml = activeProjs.map(pr =>
+            '<div class="p-3 rounded-xl bg-surface border border-border/80 space-y-2.5">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<span class="text-xs font-medium text-textMain">' + escapeHtml(pr.name) + '</span>' +
+                '<div class="flex items-center gap-2">' +
+                  '<span id="pct-lbl-' + escapeHtml(pr.id) + '" class="text-xs font-semibold text-accent">' + pr.progress + '%</span>' +
+                  '<button type="button" data-action="quick-pct-menu" data-id="' + escapeHtml(pr.id) + '" class="w-6 h-6 rounded-md bg-accentSoft border border-accent/45 text-accent text-sm leading-none flex items-center justify-center">+</button>' +
+                '</div>' +
+              '</div>' +
+              '<input type="range" min="0" max="100" value="' + pr.progress + '" data-proj-slider="' + escapeHtml(pr.id) + '" class="w-full" />' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<span class="text-[10px] text-textMuted">+% даёт XP · откат без штрафа</span>' +
+                '<button type="button" data-action="save-proj" data-id="' + escapeHtml(pr.id) + '" class="px-2.5 py-1 rounded-lg bg-accentSoft border border-accent/45 text-[10.5px] text-accent">Сохранить</button>' +
+              '</div>' +
+              '<textarea data-proj-note="' + escapeHtml(pr.id) + '" rows="2" placeholder="Заметка к проекту..." class="w-full rounded-lg px-2.5 py-1.5 text-[11px] resize-none">' + escapeHtml(pr.note || '') + '</textarea>' +
+            '</div>'
+          ).join('') || '<p class="text-[11px] text-textMuted">Нет активных проектов со шкалой %.</p>';
+
+          progressSection =
+            '<section class="bg-card border border-border rounded-2xl p-4 space-y-2.5">' +
+              '<div class="flex items-center justify-between">' +
+                '<h3 class="text-[11px] font-medium uppercase tracking-wider text-textMuted">Проекты (0–100%)</h3>' +
+                '<button type="button" data-action="add-project" class="text-[11px] text-accent">+ Проект</button>' +
+              '</div>' +
+              '<div class="space-y-2">' + prHtml + '</div>' +
+            '</section>';
+        }
+
+        // Несгораемые вехи (once, record, contract)
+        const msList = b.milestones || [];
+        const msHtml = msList.map(m => {
+          if (m.type === 'contract') {
+            const left = m.status === 'active' && m.startedAt
+              ? Math.max(0, m.days - Math.floor((Date.now() - new Date(m.startedAt).getTime()) / 86400000))
+              : m.days;
+            const stText = m.status === 'active' ? 'Осталось ' + left + ' дн.' : (m.status === 'done' ? 'Завершён' : m.days + ' дн.');
+            return (
+              '<button type="button" data-action="ms-tap" data-id="' + escapeHtml(m.id) + '" class="w-full p-2.5 rounded-xl bg-surface border border-border/80 flex items-center justify-between text-left">' +
+                '<div><div class="text-xs text-textMain">' + escapeHtml(m.title) + '</div><div class="text-[10.5px] text-textMuted">Контракт · ' + stText + ' · +' + m.xp + ' XP</div></div>' +
+                '<span class="text-[10.5px] text-accent">' + (m.status === 'idle' ? 'Начать' : (m.status === 'active' ? 'Открыть' : 'Готово')) + '</span>' +
+              '</button>'
+            );
+          }
+          return (
+            '<button type="button" data-action="ms-tap" data-id="' + escapeHtml(m.id) + '" class="w-full p-2.5 rounded-xl bg-surface border border-border/80 flex items-center justify-between text-left">' +
+              '<div><div class="text-xs ' + (m.done ? 'text-textSec' : 'text-textMain') + '">' + escapeHtml(m.title) + '</div><div class="text-[10.5px] text-textMuted">' + (m.type === 'record' ? 'Личный рекорд · КД 1/день' : 'Разовая веха') + ' · +' + m.xp + ' XP</div></div>' +
+              '<span class="text-[10.5px] text-accent">' + (m.done ? 'Закрыта' : (m.type === 'record' ? 'Обновить' : 'Отметить')) + '</span>' +
+            '</button>'
+          );
+        }).join('') || '<p class="text-[11px] text-textMuted">Вехи не добавлены.</p>';
+
+        return (
+          '<div class="flex items-center justify-between gap-2">' +
+            '<button type="button" data-action="close-branch" class="inline-flex items-center gap-1 text-xs text-textSec hover:text-textMain py-1">' +
+              iconSvg('chevronLeft', 'w-4 h-4') + '<span>Все ветки</span>' +
+            '</button>' +
+            '<button type="button" data-action="del-branch" data-id="' + escapeHtml(b.id) + '" class="text-[11px] text-textMuted hover:text-danger">Удалить ветку</button>' +
+          '</div>' +
+
+          '<section class="bg-card border border-border rounded-2xl p-4 space-y-2">' +
+            '<div class="flex items-center justify-between">' +
+              '<div class="flex items-center gap-2.5"><span class="text-accent">' + iconSvg(b.icon || 'circle', 'w-5 h-5') + '</span><h2 class="text-base font-semibold text-textMain">' + escapeHtml(b.name) + '</h2></div>' +
+              '<span class="text-xs text-textSec">Ур. ' + info.level + '</span>' +
+            '</div>' +
+            '<div class="h-1.5 w-full bg-surface rounded-full overflow-hidden"><div class="h-full bg-accent rounded-full" style="width:' + info.progress.toFixed(1) + '%"></div></div>' +
+            '<div class="flex items-center justify-between text-[11px] text-textMuted"><span>' + info.currentXp + ' / ' + info.neededXp + ' XP</span><span class="text-textSec">Серия: ' + (b.streak || 0) + ' дн.</span></div>' +
+          '</section>' +
+
+          progressSection +
+
+          '<section class="bg-card border border-border rounded-2xl p-4 space-y-3">' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<h3 class="text-[11px] font-medium uppercase tracking-wider text-textMuted">Поднаправления и задачи</h3>' +
+              '<div class="flex items-center gap-2.5">' +
+                '<button type="button" data-action="open-recs" class="text-[11px] text-textSec hover:text-accent">Рекомендации</button>' +
+                '<button type="button" data-action="add-sub" class="text-[11px] text-accent">+ Поднаправл.</button>' +
+              '</div>' +
+            '</div>' +
+            (subBlocks ? '<div class="space-y-2.5">' + subBlocks + '</div>' : '<p class="text-[11px] text-textMuted">Создай поднаправление (например, «Спина», «Гитара» или «ММА»), чтобы группировать задачи.</p>') +
+            (unassignedTasks.length ? (
+              '<div class="pt-2 border-t border-border/70 space-y-1.5">' +
+                '<div class="flex items-center justify-between"><span class="text-[10.5px] text-textMuted">Общие задачи ветки</span><button type="button" data-action="add-task" data-sub="" class="text-[10.5px] text-accent">+ Задача</button></div>' +
+                unassignedTasks.map(t => renderTaskRow(b, t)).join('') +
+              '</div>'
+            ) : '<button type="button" data-action="add-task" data-sub="" class="w-full py-2 rounded-xl border border-dashed border-border text-[11px] text-textSec hover:text-accent">+ Добавить общую задачу ветки</button>') +
+          '</section>' +
+
+          '<section class="bg-card border border-border rounded-2xl px-4 py-3 space-y-2">' +
+            sectionHeader('milestones', 'Несгораемые вехи', msList.length + ' шт.') +
+            (isCollapsed('milestones') ? '' : '<div class="space-y-2 pt-1">' + msHtml + '</div>') +
+          '</section>'
+        );
+      }
+
+      // =========================================================================
+      // ВКЛАДКА 3: ЖУРНАЛ
+      // =========================================================================
+      function renderJournalTab() {
+        const chHtml = state.challenges.map(c => {
+          const scope = c.scope === 'week' ? 'Неделя' : (c.scope === 'month' ? 'Месяц' : 'Год');
+          const pct = Math.min(100, (c.current / c.target) * 100);
+          return (
+            '<div class="p-3 rounded-xl bg-surface border border-border/80 space-y-1.5">' +
+              '<div class="flex justify-between text-[11px]"><span class="text-textMain font-medium">' + scope + (c.done ? ' · Выполнено' : '') + '</span><span class="text-textMuted">' + c.current + '/' + c.target + ' · +' + c.rewardXp + ' XP</span></div>' +
+              '<div class="text-xs text-textSec">' + escapeHtml(c.title) + '</div>' +
+              '<div class="h-1 bg-card rounded-full overflow-hidden"><div class="h-full bg-accent rounded-full" style="width:' + pct + '%"></div></div>' +
+            '</div>'
+          );
+        }).join('');
+
+        const today = todayISO();
+        const y = new Date(); y.setDate(y.getDate() - 1);
+        const yesterday = y.toISOString().slice(0, 10);
+        const groups = {};
+        state.logs.forEach(l => {
+          const d = String(l.timestamp).slice(0, 10);
+          const lbl = d === today ? 'Сегодня' : (d === yesterday ? 'Вчера' : formatShortDate(l.timestamp));
+          if (!groups[lbl]) groups[lbl] = [];
+          groups[lbl].push(l);
+        });
+
+        const logsHtml = Object.keys(groups).map(lbl =>
+          '<div class="space-y-1.5">' +
+            '<div class="text-xs font-medium text-textSec px-1">' + escapeHtml(lbl) + '</div>' +
+            '<div class="bg-card border border-border rounded-2xl divide-y divide-border/70">' +
+              groups[lbl].map(l => {
+                const b = state.branches.find(x => x.id === l.branchId);
+                return (
+                  '<div class="p-3.5 flex items-start justify-between gap-3">' +
+                    '<div class="min-w-0">' +
+                      '<div class="text-[10px] uppercase tracking-wider text-textMuted">' + formatTime(l.timestamp) + ' · ' + escapeHtml(b ? b.name : 'Ветка') + '</div>' +
+                      '<div class="text-xs text-textMain mt-0.5">' + escapeHtml(l.title) + (l.xp > 0 ? ' · <span class="text-accent">+' + l.xp + ' XP</span>' : '') + '</div>' +
+                      (l.note ? '<div class="text-[11px] text-textSec mt-0.5">' + escapeHtml(l.note) + '</div>' : '') +
+                    '</div>' +
+                    '<button type="button" data-action="undo-log" data-id="' + escapeHtml(l.id) + '" class="shrink-0 text-[11px] text-textMuted hover:text-danger border border-border rounded-lg px-2 py-1">Отменить</button>' +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>' +
+          '</div>'
+        ).join('') || '<p class="text-xs text-textMuted px-1 py-4">Журнал пока пуст.</p>';
+
+        return (
+          '<section class="bg-card border border-border rounded-2xl p-4 space-y-2.5">' +
+            '<h2 class="text-[11px] font-medium uppercase tracking-wider text-textMuted">Текущие вызовы</h2>' +
+            '<div class="space-y-2">' + chHtml + '</div>' +
+          '</section>' +
+          '<section class="space-y-3">' +
+            '<h2 class="text-[11px] font-medium uppercase tracking-wider text-textMuted px-1">Лента событий</h2>' +
+            logsHtml +
+          '</section>'
+        );
+      }
+
+      // =========================================================================
+      // ВКЛАДКА 4: НАСТРОЙКИ
+      // =========================================================================
+      function renderSettingsTab() {
+        const p = state.profile;
+        return (
+          '<section class="bg-card border border-border rounded-2xl p-4 space-y-3 text-xs">' +
+            '<h2 class="text-[11px] font-medium uppercase tracking-wider text-textMuted">Метрики профиля</h2>' +
+            '<div><label class="block text-[11px] text-textMuted mb-1">Имя</label><input id="st-name" type="text" value="' + escapeHtml(p.name) + '" class="w-full rounded-xl px-3 py-2" /></div>' +
+            '<div class="grid grid-cols-3 gap-2">' +
+              '<div><label class="block text-[11px] text-textMuted mb-1">Возраст</label><input id="st-age" type="number" value="' + escapeHtml(p.age || '') + '" class="w-full rounded-xl px-2.5 py-2" /></div>' +
+              '<div><label class="block text-[11px] text-textMuted mb-1">Рост (см)</label><input id="st-height" type="number" value="' + escapeHtml(p.heightCm || '') + '" class="w-full rounded-xl px-2.5 py-2" /></div>' +
+              '<div><label class="block text-[11px] text-textMuted mb-1">Вес (кг)</label><input id="st-weight" type="number" step="0.1" value="' + escapeHtml(p.weightKg || '') + '" class="w-full rounded-xl px-2.5 py-2" /></div>' +
+            '</div>' +
+            '<div>' +
+              '<label class="block text-[11px] text-textMuted mb-1">Целевой коридор веса</label>' +
+              '<input id="st-target" type="text" value="' + escapeHtml(p.targetWeight || '') + '" placeholder="Например: 80–83 кг" class="w-full rounded-xl px-3 py-2" />' +
+              '<p class="text-[10.5px] text-textMuted mt-1">Комфортный диапазон веса, к которому стремишься (ориентир без оценок).</p>' +
+            '</div>' +
+            '<button type="button" data-action="save-metrics" class="w-full py-2.5 rounded-xl bg-accentSoft border border-accent/50 text-accent font-medium">Сохранить метрики</button>' +
+          '</section>' +
+
+          '<section class="bg-card border border-border rounded-2xl p-4 space-y-3 text-xs">' +
+            '<div>' +
+              '<h2 class="text-[11px] font-medium uppercase tracking-wider text-textMuted">Образ жизни и самоконтроль</h2>' +
+              '<p class="text-[10.5px] text-textMuted mt-1">Статус для самоконтроля. Не влияет на XP и штрафы.</p>' +
+            '</div>' +
+            '<div><label class="block text-[11px] text-textMuted mb-1">Курение</label><select id="st-smoke" class="w-full rounded-xl px-3 py-2">' +
+              ['Не указано', 'Не курю', 'Снижаю', 'В процессе отказа', 'Периодически'].map(v => '<option' + (p.smokingStatus === v ? ' selected' : '') + '>' + v + '</option>').join('') +
+            '</select></div>' +
+            '<div><label class="block text-[11px] text-textMuted mb-1">Алкоголь</label><select id="st-alc" class="w-full rounded-xl px-3 py-2">' +
+              ['Не указано', 'Не употребляю', 'Редко / по поводам', 'Контроль лимита', 'Пауза'].map(v => '<option' + (p.alcoholStance === v ? ' selected' : '') + '>' + v + '</option>').join('') +
+            '</select></div>' +
+            '<button type="button" data-action="save-lifestyle" class="w-full py-2 rounded-xl bg-surface border border-border text-textMain">Сохранить статус</button>' +
+          '</section>' +
+
+          '<section class="bg-card border border-border rounded-2xl p-4 space-y-2.5">' +
+            '<h2 class="text-[11px] font-medium uppercase tracking-wider text-textMuted">Сервис и данные</h2>' +
+            '<button type="button" data-action="toggle-freeze" class="w-full py-2.5 rounded-xl bg-surface border border-border text-xs ' + (state.frozen ? 'text-accent border-accent/50' : 'text-textMain') + '">' +
+              (state.frozen ? 'Заморозка включена (нажми, чтобы снять)' : 'Включить заморозку (пауза)') +
+            '</button>' +
+            '<div class="grid grid-cols-2 gap-2">' +
+              '<button type="button" data-action="export-json" class="py-2.5 rounded-xl bg-surface border border-border text-xs text-textMain">Экспорт JSON</button>' +
+              '<label class="py-2.5 rounded-xl bg-surface border border-border text-xs text-textMain text-center cursor-pointer">Импорт JSON<input id="input-import" type="file" accept="application/json" class="hidden" /></label>' +
+            '</div>' +
+            '<button type="button" data-action="reset-data" class="w-full py-2.5 rounded-xl border border-danger/50 text-xs text-danger font-medium">Сбросить данные (начать с нуля)</button>' +
+          '</section>'
+        );
+      }
+
+      function render() {
+        renderHeader();
+        renderNav();
+        const main = document.getElementById('main');
+        if (!main) return;
+        if (currentTab === 'profile') main.innerHTML = renderProfileTab();
+        else if (currentTab === 'branches') main.innerHTML = renderBranchesTab();
+        else if (currentTab === 'journal') main.innerHTML = renderJournalTab();
+        else if (currentTab === 'settings') main.innerHTML = renderSettingsTab();
+
+        const imp = document.getElementById('input-import');
+        if (imp) {
+          imp.addEventListener('change', function (e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function () {
+              try {
+                const parsed = JSON.parse(String(reader.result));
+                if (!parsed || !Array.isArray(parsed.branches) || !parsed.profile) throw new Error('bad');
+                state = parsed;
+                if (!state.collapsed) state.collapsed = defaultCollapsed();
+                saveState();
+                render();
+                showToast('Данные импортированы');
+              } catch (err) {
+                showToast('Ошибка файла JSON');
+              }
+            };
+            reader.readAsText(file);
+          });
+        }
+      }
+
+      // =========================================================================
+      // МАСТЕР ПЕРВОНАЧАЛЬНОЙ НАСТРОЙКИ (ONBOARDING WIZARD)
+      // =========================================================================
+      let wizardStep = 1;
+      let wizardDraft = { name: '', age: '', heightCm: '', weightKg: '', targetWeight: '', selectedKeys: ['sport', 'health', 'projects'], customDir: '' };
+
+      function openOnboardingWizard() {
+        wizardStep = 1;
+        wizardDraft = { name: '', age: '', heightCm: '', weightKg: '', targetWeight: '', selectedKeys: ['sport', 'health', 'projects'], customDir: '' };
+        document.getElementById('wizard-root').classList.remove('hidden');
+        renderWizard();
+      }
+
+      function renderWizard() {
+        const box = document.getElementById('wizard-box');
+        if (!box) return;
+        const dots = [1, 2, 3].map(s => '<span class="h-1.5 rounded-full ' + (s === wizardStep ? 'w-6 bg-accent' : 'w-2 bg-border') + '"></span>').join('');
+        let body = '';
+
+        if (wizardStep === 1) {
+          body =
+            '<h2 class="text-base font-semibold text-textMain">Шаг 1 · Профиль и метрики</h2>' +
+            '<div class="space-y-3 text-xs">' +
+              '<div><label class="block text-[11px] text-textMuted mb-1">Имя</label><input id="w-name" type="text" value="' + escapeHtml(wizardDraft.name) + '" placeholder="Твоё имя" class="w-full rounded-xl px-3 py-2" /></div>' +
+              '<div class="grid grid-cols-3 gap-2">' +
+                '<div><label class="block text-[11px] text-textMuted mb-1">Возраст</label><input id="w-age" type="number" value="' + escapeHtml(wizardDraft.age) + '" class="w-full rounded-xl px-2 py-2" /></div>' +
+                '<div><label class="block text-[11px] text-textMuted mb-1">Рост</label><input id="w-height" type="number" value="' + escapeHtml(wizardDraft.heightCm) + '" class="w-full rounded-xl px-2 py-2" /></div>' +
+                '<div><label class="block text-[11px] text-textMuted mb-1">Вес</label><input id="w-weight" type="number" step="0.1" value="' + escapeHtml(wizardDraft.weightKg) + '" class="w-full rounded-xl px-2 py-2" /></div>' +
+              '</div>' +
+              '<div><label class="block text-[11px] text-textMuted mb-1">Целевой коридор веса</label><input id="w-target" type="text" value="' + escapeHtml(wizardDraft.targetWeight) + '" placeholder="Например: 80–83 кг" class="w-full rounded-xl px-3 py-2" /></div>' +
+            '</div>' +
+            '<div class="flex justify-end"><button type="button" id="w-next" class="px-5 py-2.5 rounded-xl bg-accentSoft border border-accent/50 text-xs text-accent font-medium">Далее</button></div>';
+        } else if (wizardStep === 2) {
+          body =
+            '<h2 class="text-base font-semibold text-textMain">Шаг 2 · Выбери направления</h2>' +
+            '<div class="grid grid-cols-2 gap-2">' +
+              DIRECTION_CATALOG.map(d => {
+                const on = wizardDraft.selectedKeys.includes(d.key);
+                return '<button type="button" data-w-dir="' + d.key + '" class="p-3 rounded-xl border text-left ' + (on ? 'bg-accentSoft/60 border-accent/50 text-textMain' : 'bg-surface border-border text-textSec') + '"><div class="text-xs font-medium">' + escapeHtml(d.name) + '</div><div class="text-[10px] text-textMuted mt-0.5">' + escapeHtml(d.desc) + '</div></button>';
+              }).join('') +
+            '</div>' +
+            '<input id="w-custom" type="text" value="' + escapeHtml(wizardDraft.customDir) + '" placeholder="Или своё направление" class="w-full rounded-xl px-3 py-2 text-xs" />' +
+            '<div class="flex justify-between"><button type="button" id="w-prev" class="px-4 py-2 rounded-xl bg-surface border border-border text-xs text-textSec">Назад</button><button type="button" id="w-next" class="px-5 py-2 rounded-xl bg-accentSoft border border-accent/50 text-xs text-accent font-medium">Далее</button></div>';
+        } else {
+          body =
+            '<h2 class="text-base font-semibold text-textMain">Шаг 3 · Готово</h2>' +
+            '<p class="text-xs text-textSec">Создаём чистый профиль с выбранными направлениями. Внутри каждой ветки сможешь добавить поднаправления, свои задачи и проекты.</p>' +
+            '<div class="flex justify-between pt-2"><button type="button" id="w-prev" class="px-4 py-2 rounded-xl bg-surface border border-border text-xs text-textSec">Назад</button><button type="button" id="w-finish" class="px-5 py-2.5 rounded-xl bg-accentSoft border border-accent/60 text-xs text-accent font-medium">Начать</button></div>';
+        }
+
+        box.innerHTML = '<div class="flex items-center justify-between">' + enzLogoSvg() + '<div class="flex items-center gap-1.5">' + dots + '</div></div>' + body;
+
+        if (wizardStep === 1) {
+          box.querySelector('#w-next').onclick = () => {
+            wizardDraft.name = box.querySelector('#w-name').value.trim();
+            wizardDraft.age = box.querySelector('#w-age').value.trim();
+            wizardDraft.heightCm = box.querySelector('#w-height').value.trim();
+            wizardDraft.weightKg = box.querySelector('#w-weight').value.trim();
+            wizardDraft.targetWeight = box.querySelector('#w-target').value.trim();
+            wizardStep = 2; renderWizard();
+          };
+        } else if (wizardStep === 2) {
+          box.querySelectorAll('[data-w-dir]').forEach(btn => {
+            btn.onclick = () => {
+              const k = btn.dataset.wDir;
+              wizardDraft.selectedKeys = wizardDraft.selectedKeys.includes(k)
+                ? wizardDraft.selectedKeys.filter(x => x !== k)
+                : wizardDraft.selectedKeys.concat(k);
+              wizardDraft.customDir = box.querySelector('#w-custom').value.trim();
+              renderWizard();
+            };
+          });
+          box.querySelector('#w-prev').onclick = () => { wizardStep = 1; renderWizard(); };
+          box.querySelector('#w-next').onclick = () => {
+            wizardDraft.customDir = box.querySelector('#w-custom').value.trim();
+            if (!wizardDraft.selectedKeys.length && !wizardDraft.customDir) { showToast('Выбери хотя бы одно направление'); return; }
+            wizardStep = 3; renderWizard();
+          };
+        } else {
+          box.querySelector('#w-prev').onclick = () => { wizardStep = 2; renderWizard(); };
+          box.querySelector('#w-finish').onclick = () => {
+            const branches = wizardDraft.selectedKeys.map(k => {
+              const d = DIRECTION_CATALOG.find(x => x.key === k);
+              return { id: uid('br'), key: d.key, name: d.name, icon: d.icon, xp: 0, streak: 0, subBranches: [], projects: [], conditions: [], tasks: [], milestones: [] };
+            });
+            if (wizardDraft.customDir) {
+              branches.push({ id: uid('br'), key: 'custom', name: wizardDraft.customDir, icon: 'circle', xp: 0, streak: 0, subBranches: [], projects: [], conditions: [], tasks: [], milestones: [] });
+            }
+            state = {
+              schemaVersion: 5,
+              frozen: false,
+              collapsed: defaultCollapsed(),
+              profile: {
+                name: wizardDraft.name || 'Участник',
+                streak: 0,
+                createdAt: todayISO(),
+                age: wizardDraft.age ? parseInt(wizardDraft.age, 10) : '',
+                heightCm: wizardDraft.heightCm ? parseInt(wizardDraft.heightCm, 10) : '',
+                weightKg: wizardDraft.weightKg ? parseFloat(wizardDraft.weightKg) : '',
+                targetWeight: wizardDraft.targetWeight || '',
+                smokingStatus: 'Не указано',
+                alcoholStance: 'Не указано'
+              },
+              branches,
+              challenges: [
+                { id: 'ch_week', scope: 'week', title: 'Выполнить 3 задачи за неделю', current: 0, target: 3, rewardXp: 100, done: false },
+                { id: 'ch_month', scope: 'month', title: 'Продвинуть любой проект на +25%', current: 0, target: 25, rewardXp: 250, done: false },
+                { id: 'ch_year', scope: 'year', title: 'Завершить 1 проект на 100%', current: 0, target: 1, rewardXp: 800, done: false }
+              ],
+              achievements: {},
+              logs: []
+            };
+            if (wizardDraft.customDir) unlockAch('custom_dir');
+            if (branches.length >= 3) unlockAch('balance_3');
+            saveState();
+            openBranchId = null;
+            currentTab = 'profile';
+            document.getElementById('wizard-root').classList.add('hidden');
+            render();
+            showToast('Чистый профиль создан');
+          };
+        }
+      }
+
+      // =========================================================================
+      // МОДАЛКИ: ЗАДАЧА С НАСТРОЙКАМИ, РЕКОМЕНДАЦИИ, ВЕХИ, БЫСТРЫЙ +
+      // =========================================================================
+      function openAddTaskModal(branch, defaultSubId) {
+        const subOpts = '<option value="">Без поднаправления (общая)</option>' +
+          (branch.subBranches || []).map(s => '<option value="' + escapeHtml(s.id) + '"' + (s.id === defaultSubId ? ' selected' : '') + '>' + escapeHtml(s.name) + '</option>').join('');
+
+        openModal(
+          '<div class="flex items-center justify-between"><h2 class="text-sm font-semibold text-textMain">Новая задача</h2><button type="button" id="m-close" class="text-textMuted text-lg px-1">×</button></div>' +
+          '<div class="space-y-2.5 text-xs">' +
+            '<input id="tk-title" type="text" placeholder="Название задачи" class="w-full rounded-xl px-3 py-2" />' +
+            '<div><label class="block text-[10.5px] text-textMuted mb-1">Поднаправление</label><select id="tk-sub" class="w-full rounded-xl px-3 py-2">' + subOpts + '</select></div>' +
+            '<div class="grid grid-cols-2 gap-2">' +
+              '<div><label class="block text-[10.5px] text-textMuted mb-1">Периодичность</label><select id="tk-freq" class="w-full rounded-xl px-2.5 py-2"><option value="daily">Ежедневно</option><option value="weekdays">По будням</option><option value="weekly">N раз в неделю</option><option value="once">Разовая</option></select></div>' +
+              '<div><label class="block text-[10.5px] text-textMuted mb-1">Раз в день</label><select id="tk-times" class="w-full rounded-xl px-2.5 py-2"><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option></select></div>' +
+            '</div>' +
+            '<div class="grid grid-cols-2 gap-2">' +
+              '<div><label class="block text-[10.5px] text-textMuted mb-1">Срок (необязательно)</label><input id="tk-due" type="date" class="w-full rounded-xl px-2.5 py-2" /></div>' +
+              '<div><label class="block text-[10.5px] text-textMuted mb-1">Награда XP</label><input id="tk-xp" type="number" value="40" min="5" max="200" class="w-full rounded-xl px-2.5 py-2" /></div>' +
+            '</div>' +
+            '<button type="button" id="tk-save" class="w-full py-2.5 rounded-xl bg-accentSoft border border-accent/50 text-accent font-medium">Добавить задачу</button>' +
+          '</div>',
+          (box, close) => {
+            box.querySelector('#m-close').onclick = close;
+            box.querySelector('#tk-save').onclick = () => {
+              const title = box.querySelector('#tk-title').value.trim();
+              if (!title) return;
+              branch.tasks = branch.tasks || [];
+              branch.tasks.push({
+                id: uid('t'),
+                subBranchId: box.querySelector('#tk-sub').value || '',
+                title,
+                freq: box.querySelector('#tk-freq').value,
+                timesPerDay: parseInt(box.querySelector('#tk-times').value, 10) || 1,
+                dueDate: box.querySelector('#tk-due').value || '',
+                xp: Math.max(5, parseInt(box.querySelector('#tk-xp').value, 10) || 40),
+                count: 0
+              });
+              checkAchievements(); saveState(); close(); render();
+              showToast('Задача добавлена');
+            };
+          }
+        );
+      }
+
+      function openRecommendationsModal(branch) {
+        const recs = TASK_RECOMMENDATIONS[branch.key] || TASK_RECOMMENDATIONS.learning;
+        const subOpts = '<option value="">Общие задачи ветки</option>' +
+          (branch.subBranches || []).map(s => '<option value="' + escapeHtml(s.id) + '">' + escapeHtml(s.name) + '</option>').join('');
+
+        openModal(
+          '<div class="flex items-center justify-between"><h2 class="text-sm font-semibold text-textMain">Рекомендации · ' + escapeHtml(branch.name) + '</h2><button type="button" id="m-close" class="text-textMuted text-lg px-1">×</button></div>' +
+          '<div class="text-xs"><label class="block text-[10.5px] text-textMuted mb-1">Куда добавить задачу</label><select id="rec-sub" class="w-full rounded-xl px-3 py-2">' + subOpts + '</select></div>' +
+          '<div class="space-y-2">' +
+            recs.map((r, i) =>
+              '<button type="button" data-rec-idx="' + i + '" class="w-full p-2.5 rounded-xl bg-surface border border-border hover:border-accent/50 flex justify-between items-center text-xs text-left">' +
+                '<span class="text-textMain">' + escapeHtml(r.title) + (r.timesPerDay > 1 ? ' (' + r.timesPerDay + 'x/день)' : '') + '</span>' +
+                '<span class="text-accent shrink-0 ml-2">+ ' + r.xp + ' XP</span>' +
+              '</button>'
+            ).join('') +
+          '</div>',
+          (box, close) => {
+            box.querySelector('#m-close').onclick = close;
+            box.querySelectorAll('[data-rec-idx]').forEach(btn => {
+              btn.onclick = () => {
+                const r = recs[parseInt(btn.dataset.recIdx, 10)];
+                branch.tasks.push({
+                  id: uid('t'),
+                  subBranchId: box.querySelector('#rec-sub').value || '',
+                  title: r.title,
+                  xp: r.xp,
+                  freq: r.freq || 'daily',
+                  timesPerDay: r.timesPerDay || 1,
+                  dueDate: '',
+                  count: 0
+                });
+                checkAchievements(); saveState(); render();
+                showToast('Добавлено: ' + r.title);
+              };
+            });
+          }
+        );
+      }
+
+      function openQuickLogModal() {
+        const opts = state.branches.map(b => '<option value="' + escapeHtml(b.id) + '">' + escapeHtml(b.name) + '</option>').join('');
+        openModal(
+          '<div class="flex items-center justify-between"><h2 class="text-sm font-semibold text-textMain">Быстрое действие</h2><button type="button" id="m-close" class="text-textMuted text-lg px-1">×</button></div>' +
+          (state.branches.length ? (
+            '<div class="space-y-3 text-xs">' +
+              '<select id="ql-br" class="w-full rounded-xl px-3 py-2">' + opts + '</select>' +
+              '<div id="ql-tasks" class="space-y-1.5"></div>' +
+              '<button type="button" id="ql-new-dir" class="w-full py-2 rounded-xl border border-dashed border-border text-textSec hover:text-accent">+ Новое направление</button>' +
+            '</div>'
+          ) : '<button type="button" id="ql-new-dir" class="w-full py-2.5 rounded-xl bg-accentSoft border border-accent/50 text-xs text-accent">+ Добавить первое направление</button>'),
+          (box, close) => {
+            box.querySelector('#m-close').onclick = close;
+            const newDirBtn = box.querySelector('#ql-new-dir');
+            if (newDirBtn) newDirBtn.onclick = () => { close(); openAddDirectionModal(); };
+            const sel = box.querySelector('#ql-br');
+            const list = box.querySelector('#ql-tasks');
+            if (!sel || !list) return;
+            function fill() {
+              const b = state.branches.find(x => x.id === sel.value);
+              if (!b) return;
+              list.innerHTML = (b.tasks || []).map(t => {
+                const limit = Math.max(1, parseInt(t.timesPerDay, 10) || 1);
+                const done = getTaskTodayCount(t.id);
+                const locked = done >= limit;
+                return '<button type="button" data-ql-t="' + escapeHtml(t.id) + '" ' + (locked ? 'disabled' : '') + ' class="w-full p-2.5 rounded-xl border flex justify-between text-left ' + (locked ? 'bg-card border-border/50 text-textMuted' : 'bg-surface border-border hover:border-accent/50 text-textMain') + '"><span>' + escapeHtml(t.title) + '</span><span class="text-accent">' + (locked ? 'Готово' : '+' + t.xp) + '</span></button>';
+              }).join('') || '<p class="text-[11px] text-textMuted">В этой ветке нет задач.</p>';
+              list.querySelectorAll('[data-ql-t]').forEach(btn => {
+                btn.onclick = () => { completeTask(b.id, btn.dataset.qlT); close(); };
+              });
+            }
+            sel.onchange = fill;
+            fill();
+          }
+        );
+      }
+
+      function openAddDirectionModal() {
+        openModal(
+          '<div class="flex items-center justify-between"><h2 class="text-sm font-semibold text-textMain">Добавить направление</h2><button type="button" id="m-close" class="text-textMuted text-lg px-1">×</button></div>' +
+          '<div class="grid grid-cols-2 gap-2">' +
+            DIRECTION_CATALOG.map(d => '<button type="button" data-pick-d="' + d.key + '" class="p-2.5 rounded-xl bg-surface border border-border text-left hover:border-accent/50"><div class="text-xs text-textMain font-medium">' + escapeHtml(d.name) + '</div><div class="text-[10px] text-textMuted">' + escapeHtml(d.desc) + '</div></button>').join('') +
+          '</div>' +
+          '<div class="pt-2 border-t border-border space-y-2 text-xs">' +
+            '<input id="ad-name" type="text" placeholder="Или своё название" class="w-full rounded-xl px-3 py-2" />' +
+            '<button type="button" id="ad-ok" class="w-full py-2 rounded-xl bg-accentSoft border border-accent/50 text-accent font-medium">Создать</button>' +
+          '</div>',
+          (box, close) => {
+            box.querySelector('#m-close').onclick = close;
+            box.querySelectorAll('[data-pick-d]').forEach(btn => {
+              btn.onclick = () => {
+                const d = DIRECTION_CATALOG.find(x => x.key === btn.dataset.pickD);
+                if (!d) return;
+                const nb = { id: uid('br'), key: d.key, name: d.name, icon: d.icon, xp: 0, streak: 0, subBranches: [], projects: [], conditions: [], tasks: [], milestones: [] };
+                state.branches.push(nb);
+                openBranchId = nb.id; currentTab = 'branches';
+                checkAchievements(); saveState(); close(); render();
+              };
+            });
+            box.querySelector('#ad-ok').onclick = () => {
+              const name = box.querySelector('#ad-name').value.trim();
+              if (!name) return;
+              const nb = { id: uid('br'), key: 'custom', name, icon: 'circle', xp: 0, streak: 0, subBranches: [], projects: [], conditions: [], tasks: [], milestones: [] };
+              state.branches.push(nb);
+              openBranchId = nb.id; currentTab = 'branches';
+              unlockAch('custom_dir'); checkAchievements(); saveState(); close(); render();
+            };
+          }
+        );
+      }
+
+      // =========================================================================
+      // ДЕЛЕГИРОВАНИЕ СОБЫТИЙ
+      // =========================================================================
+      function handleAction(e) {
+        const node = e.target.closest('[data-action]');
+        if (!node) return;
+        const action = node.dataset.action;
+        const id = node.dataset.id;
+
+        if (action === 'toggle-col') toggleCollapse(node.dataset.key);
+        else if (action === 'expand-graph') openFullscreenGraph();
+        else if (action === 'graph-node') {
+          closeFullscreenGraph();
+          openBranchId = node.dataset.branch;
+          currentTab = 'branches';
+          render();
+        }
+        else if (action === 'open-settings') { closeFullscreenGraph(); currentTab = 'settings'; render(); }
+        else if (action === 'open-branch') { openBranchId = id; render(); }
+        else if (action === 'close-branch') { openBranchId = null; render(); }
+        else if (action === 'add-direction') openAddDirectionModal();
+        else if (action === 'del-branch') { state.branches = state.branches.filter(b => b.id !== id); openBranchId = null; saveState(); render(); }
+        else if (action === 'add-sub') {
+          const b = state.branches.find(x => x.id === openBranchId);
+          if (!b) return;
+          openModal(
+            '<div class="flex items-center justify-between"><h2 class="text-sm font-semibold text-textMain">Новое поднаправление</h2><button type="button" id="m-close" class="text-textMuted text-lg px-1">×</button></div>' +
+            '<div class="space-y-3 text-xs"><input id="sb-n" type="text" placeholder="Например: Гитара, ММА или Спина" class="w-full rounded-xl px-3 py-2" /><button type="button" id="sb-ok" class="w-full py-2 rounded-xl bg-accentSoft border border-accent/50 text-accent font-medium">Добавить</button></div>',
+            (box, close) => {
+              box.querySelector('#m-close').onclick = close;
+              box.querySelector('#sb-ok').onclick = () => {
+                const name = box.querySelector('#sb-n').value.trim();
+                if (!name) return;
+                b.subBranches = b.subBranches || [];
+                b.subBranches.push({ id: uid('sb'), name });
+                checkAchievements(); saveState(); close(); render();
+              };
+            }
+          );
+        }
+        else if (action === 'del-sub') {
+          const b = state.branches.find(x => x.id === openBranchId);
+          if (b) { b.subBranches = (b.subBranches || []).filter(s => s.id !== id); saveState(); render(); }
+        }
+        else if (action === 'add-task') {
+          const b = state.branches.find(x => x.id === openBranchId);
+          if (b) openAddTaskModal(b, node.dataset.sub || '');
+        }
+        else if (action === 'open-recs') {
+          const b = state.branches.find(x => x.id === openBranchId);
+          if (b) openRecommendationsModal(b);
+        }
+        else if (action === 'do-task') { if (openBranchId) completeTask(openBranchId, id); }
+        else if (action === 'add-project') {
+          const b = state.branches.find(x => x.id === openBranchId);
+          if (!b) return;
+          openModal(
+            '<div class="flex items-center justify-between"><h2 class="text-sm font-semibold text-textMain">Новый проект</h2><button type="button" id="m-close" class="text-textMuted text-lg px-1">×</button></div>' +
+            '<div class="space-y-2.5 text-xs"><input id="pr-n" type="text" placeholder="Название проекта" class="w-full rounded-xl px-3 py-2" /><textarea id="pr-note" rows="2" placeholder="Заметка к проекту" class="w-full rounded-xl px-3 py-2 resize-none"></textarea><button type="button" id="pr-ok" class="w-full py-2 rounded-xl bg-accentSoft border border-accent/50 text-accent font-medium">Создать</button></div>',
+            (box, close) => {
+              box.querySelector('#m-close').onclick = close;
+              box.querySelector('#pr-ok').onclick = () => {
+                const name = box.querySelector('#pr-n').value.trim();
+                if (!name) return;
+                b.projects = b.projects || [];
+                b.projects.push({ id: uid('pr'), name, progress: 0, archived: false, note: box.querySelector('#pr-note').value.trim() });
+                checkAchievements(); saveState(); close(); render();
+              };
+            }
+          );
+        }
+        else if (action === 'quick-pct-menu') {
+          const b = state.branches.find(x => x.id === openBranchId);
+          const p = b && (b.projects || []).find(x => x.id === id);
+          if (!b || !p) return;
+          openModal(
+            '<div class="flex items-center justify-between"><h2 class="text-sm font-semibold text-textMain">' + escapeHtml(p.name) + ' · ' + p.progress + '%</h2><button type="button" id="m-close" class="text-textMuted text-lg px-1">×</button></div>' +
+            '<div class="grid grid-cols-3 gap-2">' +
+              [5, 10, 15].map(step => '<button type="button" data-qstep="' + step + '" class="py-3 rounded-xl bg-accentSoft border border-accent/45 text-sm font-semibold text-accent">+' + step + '%</button>').join('') +
+            '</div>',
+            (box, close) => {
+              box.querySelector('#m-close').onclick = close;
+              box.querySelectorAll('[data-qstep]').forEach(btn => {
+                btn.onclick = () => {
+                  updateProjectProgress(b.id, p.id, p.progress + parseInt(btn.dataset.qstep, 10));
+                  close();
+                };
+              });
+            }
+          );
+        }
+        else if (action === 'save-proj') {
+          const sl = document.querySelector('[data-proj-slider="' + id + '"]');
+          if (sl && openBranchId) updateProjectProgress(openBranchId, id, parseInt(sl.value, 10));
+        }
+        else if (action === 'restore-proj') {
+          const b = state.branches.find(x => x.id === node.dataset.branch);
+          const p = b && (b.projects || []).find(x => x.id === id);
+          if (p) { p.archived = false; if (p.progress === 100) p.progress = 95; saveState(); render(); showToast('Проект возвращён в активные'); }
+        }
+        else if (action === 'add-cond') {
+          const b = state.branches.find(x => x.id === openBranchId);
+          if (!b) return;
+          openModal(
+            '<div class="flex items-center justify-between"><h2 class="text-sm font-semibold text-textMain">Новое состояние</h2><button type="button" id="m-close" class="text-textMuted text-lg px-1">×</button></div>' +
+            '<div class="space-y-2.5 text-xs"><input id="cn-n" type="text" placeholder="Например: Спина" class="w-full rounded-xl px-3 py-2" /><textarea id="cn-note" rows="2" placeholder="Заметка" class="w-full rounded-xl px-3 py-2 resize-none"></textarea><button type="button" id="cn-ok" class="w-full py-2 rounded-xl bg-accentSoft border border-accent/50 text-accent font-medium">Добавить</button></div>',
+            (box, close) => {
+              box.querySelector('#m-close').onclick = close;
+              box.querySelector('#cn-ok').onclick = () => {
+                const name = box.querySelector('#cn-n').value.trim();
+                if (!name) return;
+                b.conditions = b.conditions || [];
+                b.conditions.push({ id: uid('cn'), name, progress: 0, note: box.querySelector('#cn-note').value.trim() });
+                saveState(); close(); render();
+              };
+            }
+          );
+        }
+        else if (action === 'save-cond') {
+          const sl = document.querySelector('[data-cond-slider="' + id + '"]');
+          if (sl && openBranchId) updateCondition(openBranchId, id, parseInt(sl.value, 10));
+        }
+        else if (action === 'ms-tap') {
+          const b = state.branches.find(x => x.id === openBranchId);
+          const m = b && (b.milestones || []).find(x => x.id === id);
+          if (!b || !m) return;
+          if (m.type === 'once') {
+            if (!m.done) {
+              m.done = true; b.xp += m.xp;
+              state.logs.unshift({ id: uid('log'), type: 'milestone', branchId: b.id, milestoneId: m.id, title: 'Веха: ' + m.title, xp: m.xp, note: '', timestamp: new Date().toISOString() });
+              saveState(); render(); showToast('Веха закрыта (+' + m.xp + ' XP)');
+            }
+          } else if (m.type === 'record') {
+            if (m.lastDate === todayISO()) { showToast('Рекорд уже обновлялся сегодня'); return; }
+            m.lastDate = todayISO(); b.xp += m.xp;
+            state.logs.unshift({ id: uid('log'), type: 'milestone', branchId: b.id, milestoneId: m.id, title: 'Рекорд обновлён: ' + m.title, xp: m.xp, note: '', timestamp: new Date().toISOString() });
+            saveState(); render(); showToast('+' + m.xp + ' XP');
+          } else if (m.type === 'contract') {
+            if (m.status === 'idle') {
+              m.status = 'active'; m.startedAt = new Date().toISOString();
+              saveState(); render(); showToast('Контракт начат (' + m.days + ' дн.)');
+            } else if (m.status === 'active') {
+              openModal(
+                '<div class="flex items-center justify-between"><h2 class="text-sm font-semibold text-textMain">' + escapeHtml(m.title) + '</h2><button type="button" id="m-close" class="text-textMuted text-lg px-1">×</button></div>' +
+                '<div class="space-y-2 text-xs">' +
+                  '<button type="button" id="c-cont" class="w-full py-2.5 rounded-xl bg-accentSoft border border-accent/50 text-accent font-medium">Продолжить</button>' +
+                  '<button type="button" id="c-fail" class="w-full py-2.5 rounded-xl bg-surface border border-danger/50 text-danger">Нарушил условия</button>' +
+                  '<button type="button" id="c-cancel" class="w-full py-2 rounded-xl bg-surface border border-border text-textSec">Отказаться</button>' +
+                '</div>',
+                (box, close) => {
+                  box.querySelector('#m-close').onclick = close;
+                  box.querySelector('#c-cont').onclick = close;
+                  box.querySelector('#c-fail').onclick = () => { m.status = 'idle'; m.startedAt = null; m.fails = (m.fails || 0) + 1; saveState(); close(); render(); showToast('Контракт сброшен'); };
+                  box.querySelector('#c-cancel').onclick = () => { m.status = 'idle'; m.startedAt = null; saveState(); close(); render(); };
+                }
+              );
+            }
+          }
+        }
+        else if (action === 'undo-log') undoLogEntry(id);
+        else if (action === 'save-metrics') {
+          state.profile.name = (document.getElementById('st-name').value || '').trim() || 'Участник';
+          state.profile.age = parseInt(document.getElementById('st-age').value, 10) || '';
+          state.profile.heightCm = parseInt(document.getElementById('st-height').value, 10) || '';
+          state.profile.weightKg = parseFloat(document.getElementById('st-weight').value) || '';
+          state.profile.targetWeight = (document.getElementById('st-target').value || '').trim();
+          saveState(); render(); showToast('Метрики сохранены');
+        }
+        else if (action === 'save-lifestyle') {
+          state.profile.smokingStatus = document.getElementById('st-smoke').value;
+          state.profile.alcoholStance = document.getElementById('st-alc').value;
+          saveState(); render(); showToast('Статус сохранён');
+        }
+        else if (action === 'toggle-freeze') {
+          state.frozen = !state.frozen; saveState(); render();
+          showToast(state.frozen ? 'Заморозка включена' : 'Заморозка снята');
+        }
+        else if (action === 'export-json') {
+          unlockAch('backup_ok'); saveState();
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a'); a.href = url; a.download = 'enz-v5-backup-' + todayISO() + '.json'; a.click();
+          URL.revokeObjectURL(url); showToast('Бэкап сохранён');
+        }
+        else if (action === 'reset-data') {
+          openModal(
+            '<div class="flex items-center justify-between"><h2 class="text-sm font-semibold text-textMain">Сбросить данные?</h2><button type="button" id="m-close" class="text-textMuted text-lg px-1">×</button></div>' +
+            '<p class="text-xs text-textSec">Все записи будут удалены, после чего откроется мастер настройки с нуля.</p>' +
+            '<div class="grid grid-cols-2 gap-2"><button type="button" id="r-no" class="py-2 rounded-xl bg-surface border border-border text-xs text-textSec">Отмена</button><button type="button" id="r-yes" class="py-2 rounded-xl border border-danger/60 text-xs text-danger font-medium">Начать с нуля</button></div>',
+            (box, close) => {
+              box.querySelector('#m-close').onclick = close;
+              box.querySelector('#r-no').onclick = close;
+              box.querySelector('#r-yes').onclick = () => {
+                try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
+                close();
+                openOnboardingWizard();
+              };
+            }
+          );
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', function () {
+        const main = document.getElementById('main');
+        if (main) {
+          main.addEventListener('click', handleAction);
+          main.addEventListener('input', function (e) {
+            const pSl = e.target.closest('[data-proj-slider]');
+            if (pSl) { const l = document.getElementById('pct-lbl-' + pSl.dataset.projSlider); if (l) l.textContent = pSl.value + '%'; }
+            const cSl = e.target.closest('[data-cond-slider]');
+            if (cSl) { const l = document.getElementById('cn-lbl-' + cSl.dataset.condSlider); if (l) l.textContent = cSl.value + '%'; }
+            const pNote = e.target.closest('[data-proj-note]');
+            if (pNote && openBranchId) {
+              const b = state.branches.find(x => x.id === openBranchId);
+              const p = b && (b.projects || []).find(x => x.id === pNote.dataset.projNote);
+              if (p) { p.note = pNote.value; saveState(); }
+            }
+            const cNote = e.target.closest('[data-cond-note]');
+            if (cNote && openBranchId) {
+              const b = state.branches.find(x => x.id === openBranchId);
+              const c = b && (b.conditions || []).find(x => x.id === cNote.dataset.condNote);
+              if (c) { c.note = cNote.value; saveState(); }
+            }
+          });
+        }
+
+        // Полноэкранный граф: клики, zoom, pan (mouse + touch)
+        const gOverlay = document.getElementById('graph-overlay');
+        if (gOverlay) {
+          gOverlay.addEventListener('click', handleAction);
+          document.getElementById('g-close').onclick = closeFullscreenGraph;
+          document.getElementById('g-zoom-in').onclick = () => { graphPan.scale = Math.min(2.4, graphPan.scale + 0.25); applyGraphTransform(); };
+          document.getElementById('g-zoom-out').onclick = () => { graphPan.scale = Math.max(0.6, graphPan.scale - 0.25); applyGraphTransform(); };
+          document.getElementById('g-zoom-reset').onclick = () => { graphPan = { x: 0, y: 0, scale: 1 }; applyGraphTransform(); };
+
+          const vp = document.getElementById('graph-viewport');
+          let dragging = false, sx = 0, sy = 0;
+          vp.addEventListener('pointerdown', e => {
+            if (e.target.closest('[data-action]')) return;
+            dragging = true; sx = e.clientX - graphPan.x; sy = e.clientY - graphPan.y;
+          });
+          window.addEventListener('pointermove', e => {
+            if (!dragging) return;
+            graphPan.x = e.clientX - sx; graphPan.y = e.clientY - sy; applyGraphTransform();
+          });
+          window.addEventListener('pointerup', () => { dragging = false; });
+        }
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            currentTab = btn.dataset.tab;
+            if (currentTab !== 'branches') openBranchId = null;
+            render();
+          });
+        });
+
+        const fab = document.getElementById('fab-log');
+        if (fab) fab.addEventListener('click', openQuickLogModal);
+        const modalRoot = document.getElementById('modal-root');
+        if (modalRoot) modalRoot.addEventListener('click', e => { if (e.target.id === 'modal-root') closeModal(); });
+
+        render();
+      });
+    })();
+  </script>
+</body>
+</html>
